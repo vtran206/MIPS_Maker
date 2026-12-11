@@ -279,8 +279,6 @@ h2, p, pre { margin: 0; }
 code, kbd { font-family: var(--mono); }
 .app { height: 100vh; height: 100dvh; min-height: 440px; display: grid; grid-template-rows: 62px minmax(0, 1fr) 31px; }
 .topbar { display: flex; align-items: center; background: var(--header); border-bottom: 1px solid var(--edge); padding: 0 17px 0 15px; gap: 15px; z-index: 2; }
-.brand { display: flex; align-items: center; gap: 4px; flex: none; font-size: 16px; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
-.brand > span { color: var(--mint); }
 .toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; margin-left: auto; }
 .button { min-height: 33px; padding: 0 11px; border-radius: 6px; font-size: 12px; font-weight: 650; line-height: 1.25; white-space: nowrap; }
 .button svg { width: 14px; height: 14px; }
@@ -604,7 +602,7 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
 }
 @media (max-width: 635px) {
   .app { grid-template-rows: 84px minmax(0, 1fr) 31px; }
-  .topbar { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 1px 6px; grid-template-rows: 39px 39px; }
+  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 6px; grid-template-rows: 39px 39px; }
   .topbar .toolbar { grid-column: 1 / -1; justify-content: flex-end; }
   .topbar .toolbar #run .action-label { display: inline; }
   #view-popover { top: 39px; }
@@ -642,18 +640,83 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
 
 @media (min-width: 801px) { .tree-row[data-file] { touch-action: none; } }
 
+.mode-switch { align-self: center; flex: none; }
+.mode-switch button { height: 28px; min-width: 63px; font-size: 12px; }
+.mode-switch button.selected { background: var(--selected); box-shadow: 0 1px 3px #0003; }
+.file-tab.preview button[role="tab"] span:last-child { font-style: italic; }
+.editor-group .tabs-bar { grid-row: 1; }
+.editor-group .breadcrumb { grid-row: 2; }
+.editor-group .editor { grid-row: 3; }
+.editor-group.empty-group { grid-template-rows: 42px minmax(0, 1fr); }
+.empty-editor { grid-row: 2; min-height: 0; outline-offset: -2px; }
+.empty-group.active-group .tabs-bar { box-shadow: inset 0 -1px var(--mint); }
+.execute-stage {
+  grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) clamp(160px, 17vw, 245px);
+  grid-template-rows: minmax(0, 1.65fr) minmax(0, 1fr); grid-template-areas: "text labels" "memory memory";
+  min-width: 0; min-height: 0; gap: 1px; background: var(--edge);
+}
+.execute-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--editor); }
+.execute-pane .pane-head { background: var(--panel); padding-inline: 13px; gap: 11px; }
+.execute-pane .pane-head h2 { flex: none; }
+.text-segment { grid-area: text; }
+.labels-segment { grid-area: labels; }
+.memory-segment { grid-area: memory; }
+.execute-scroll { overflow: auto; flex: 1; min-height: 0; }
+.execute-stage table { font: 11px/1.48 var(--mono); }
+.execute-stage th, .execute-stage td { padding: 6px 10px; }
+.execute-stage thead th { position: sticky; top: 0; z-index: 1; }
+.execute-stage tbody th { position: static; background: var(--editor); color: var(--subtle); font: inherit; }
+.execute-stage thead th:first-child, .execute-stage tbody td:first-child, .execute-stage tbody th:first-child { padding-left: 13px; }
+.execute-stage .machine-word { color: var(--blue); }
+#execute-file { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--subtle); font-size: 11px; }
+.follow-pc { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; font-size: 11px; }
+.segment-footer { min-height: 29px; padding: 0 8px; border-top: 1px solid var(--edge-soft); background: var(--panel); display: flex; align-items: center; justify-content: flex-end; gap: 7px; color: var(--subtle); font-size: 10px; }
+.segment-footer .icon-btn { height: 23px; width: 24px; }
+.source-link, .label-link { display: inline; font: inherit; text-align: left; color: var(--muted); }
+.source-link:hover, .label-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.label-link { color: var(--mint); }
+.breakpoint-cell { width: 50px; text-align: center; }
+.breakpoint-cell input { vertical-align: middle; }
+.next-instruction td { color: var(--text); background: var(--line-focus); box-shadow: inset 0 1px var(--line-border), inset 0 -1px var(--line-border); }
+.next-instruction td:first-child { border-left: 2px solid var(--mint); }
+.memory-controls { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex-wrap: wrap; }
+.memory-controls .button, #memory-address { min-height: 28px; }
+#memory-address { width: 111px; padding: 4px 6px; font: 11px var(--mono); }
+#memory-table th, #memory-table td { min-width: 90px; }
+#memory-table td.memory-write { background: var(--mint-wash); color: var(--mint); }
+@media (max-width: 800px) {
+  .execute-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(84px, 1.5fr) minmax(84px, 1fr) minmax(64px, .6fr); grid-template-areas: "text" "memory" "labels"; overflow: auto; }
+  .execute-pane .pane-head { padding-inline: 8px; gap: 7px; }
+  .memory-segment .segment-head { flex-wrap: wrap; align-items: start; justify-content: flex-start; padding-block: 5px; gap: 4px 10px; }
+  .memory-controls { justify-content: flex-start; }
+  .mode-switch { justify-self: start; }
+}
+@media (max-width: 380px) {
+  .mode-switch button { min-width: 56px; }
+  .execute-pane #execute-file { display: none; }
+}
+#cursor-position[hidden] + .bar-separator, #status-language[hidden] + .bar-separator { display: none; }
+@media (max-width: 800px) {
+  #memory-region { max-width: 94px; }
+  #memory-address { width: 91px; }
+  .memory-controls .icon-btn { width: 22px; }
+}
+
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <div id="brand" class="brand">MIPS<span> Maker</span></div>
     <button id="view-menu" class="button quiet view-menu" type="button" popovertarget="view-popover">View<span data-icon="chevron-down"></span></button>
+    <div class="segments mode-switch" role="group" aria-label="Workspace mode">
+      <button id="mode-edit" class="selected" type="button" aria-pressed="true">Edit</button>
+      <button id="mode-execute" type="button" aria-pressed="false">Execute</button>
+    </div>
     <div class="toolbar">
       <button id="assemble" class="button secondary" title="Assemble (Ctrl+Shift+B)"><span data-icon="layers"></span><span class="action-label">Assemble</span></button>
       <button id="run" class="button primary" title="Run or continue (F5)"><span data-icon="play"></span><span id="run-label" class="action-label">Run</span></button>
       <button id="step-back" class="icon-btn" title="Step back (Shift+F10)" aria-label="Step back"><span data-icon="step-back"></span></button>
-      <button id="step" class="button quiet step-button" title="Step into (F10)"><span data-icon="step"></span><span class="action-label">Step</span></button>
+      <button id="step" class="icon-btn" title="Step (F10)" aria-label="Step"><span data-icon="step"></span></button>
       <button id="reset" class="icon-btn" title="Reset execution" aria-label="Reset execution"><span data-icon="reset"></span></button>
       <select id="run-speed" class="compact speed-select" title="Run speed in source instructions per second" aria-label="Run speed">
         <option value="max">Max speed</option><option value="60">60 / sec</option><option value="30">30 / sec</option><option value="15">15 / sec</option><option value="5">5 / sec</option><option value="1">1 / sec</option>
@@ -688,8 +751,8 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
       <div id="dock-top" class="dock horizontal-dock"></div>
       <main id="main-workspace" class="editor-stage" aria-label="Source editors">
     <section class="editor-group" id="editor-group">
+      <div id="empty-editor" class="empty-editor" tabindex="0" role="group" aria-label="Empty editor pane" hidden></div>
       <div class="tabs-bar"><div id="file-tabs" class="tabs" role="tablist" aria-label="Open files"></div>
-        <button id="split-editor" class="icon-btn" title="Split editor" aria-label="Split editor"><span data-icon="split"></span></button>
         <button id="file-actions" class="icon-btn editor-actions" title="File actions" aria-label="File actions"><span data-icon="more"></span></button>
       </div>
       <div class="breadcrumb"><div id="breadcrumb-path" class="breadcrumb-path"></div><button id="file-languages" class="icon-btn" title="File languages" aria-label="File languages"><span data-icon="braces"></span></button><button id="download-file" class="icon-btn" title="Download source file" aria-label="Download source file"><span data-icon="download"></span></button></div>
@@ -701,6 +764,42 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
           <div id="suggestions" class="suggestions" hidden></div>
         </div>
       </div>
+        </section>
+      </main>
+      <main id="execute-workspace" class="execute-stage" aria-label="Execute workspace" hidden>
+        <section class="execute-pane text-segment" aria-labelledby="text-heading">
+          <header class="pane-head segment-head">
+            <h2 id="text-heading">Text Segment</h2><code id="execute-file"></code>
+            <label class="follow-pc"><input id="follow-pc" type="checkbox" checked> Follow PC</label>
+            <button id="execute-export" class="icon-btn" type="button" title="Download generated assembly" aria-label="Download generated assembly"><span data-icon="download"></span></button>
+          </header>
+          <div id="text-scroll" class="execute-scroll">
+            <table id="text-table" aria-labelledby="text-heading" hidden><thead><tr><th scope="col">Bkpt</th><th scope="col">Address</th><th scope="col">Machine code</th><th scope="col">Instruction</th><th scope="col">Source</th></tr></thead><tbody id="text-rows"></tbody></table>
+            <p id="execute-empty" class="empty">Assemble or run a file to see its instructions.</p>
+          </div>
+          <div class="segment-footer" id="text-pages" hidden>
+            <button id="text-prev" class="icon-btn" type="button" aria-label="Previous instruction page" title="Previous instruction page"><span data-icon="chevron-left"></span></button>
+            <code id="text-range"></code>
+            <button id="text-next" class="icon-btn" type="button" aria-label="Next instruction page" title="Next instruction page"><span data-icon="chevron-right"></span></button>
+          </div>
+        </section>
+        <section class="execute-pane labels-segment" aria-labelledby="labels-heading">
+          <header class="pane-head"><h2 id="labels-heading">Labels</h2></header>
+          <div class="execute-scroll"><table id="label-table" aria-labelledby="labels-heading"><thead><tr><th scope="col">Label</th><th scope="col">Address</th></tr></thead><tbody id="label-rows"></tbody></table></div>
+        </section>
+        <section class="execute-pane memory-segment" aria-labelledby="memory-heading">
+          <header class="pane-head segment-head">
+            <h2 id="memory-heading">Data Segment</h2>
+            <form id="memory-form" class="memory-controls">
+              <select id="memory-region" class="compact" aria-label="Memory region"><option value="data">Static data</option><option value="heap">Heap</option><option value="stack">Stack</option><option value="kernel">Kernel data</option></select>
+              <input id="memory-address" aria-label="Memory address or label" title="Type an address or a data label" spellcheck="false" autocomplete="off" size="12">
+              <button class="button secondary" type="submit">Go</button>
+              <select id="memory-format" class="compact" aria-label="Memory value format"><option value="hex">HEX</option><option value="dec">DEC</option><option value="ascii">ASCII</option></select>
+              <button id="memory-prev" class="icon-btn" type="button" aria-label="Previous memory page" title="Previous memory page"><span data-icon="chevron-left"></span></button>
+              <button id="memory-next" class="icon-btn" type="button" aria-label="Next memory page" title="Next memory page"><span data-icon="chevron-right"></span></button>
+            </form>
+          </header>
+          <div class="execute-scroll"><table id="memory-table" aria-labelledby="memory-heading"><thead><tr><th scope="col">Address</th><th scope="col">+0</th><th scope="col">+4</th><th scope="col">+8</th><th scope="col">+C</th></tr></thead><tbody id="memory-rows"></tbody></table></div>
         </section>
       </main>
       <div id="dock-bottom" class="dock horizontal-dock">
@@ -2734,13 +2833,19 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     order: {left:['explorer','languages-panel'], top:[], right:['registers-panel','instructions-panel'], bottom:['bottom']},
     hidden: [], size: {left:214, right:322, top:185, bottom:200}, weights: {}
   });
+  const defaultExecuteLayout = () => ({
+    order: {left:['explorer','languages-panel'], top:[], right:['registers-panel','instructions-panel'], bottom:['bottom']},
+    hidden: ['explorer','languages-panel','instructions-panel'],
+    size: {left:214, right:285, top:185, bottom:184}, weights: {}
+  });
+  const emptyGroup = () => ({file:null, tabs:[], preview:null});
   const defaultPrefs = () => ({guides: false, hints: true, speed: 'max'});
   const initial = () => ({
     languages: [{...BASE, id: 'forge', name: 'Forge Assembly', rules: demoRules}],
     language: 'forge',
     files: [{name: 'main.asm', code: demo, points: [11]}, ...Object.entries(examples).map(([name, code]) => ({name, code, points: []}))],
-    groups: [{file: 'main.asm', tabs: ['main.asm', 'arithmetic.asm']}, {file: 'arithmetic.asm', tabs: ['arithmetic.asm']}],
-    activeGroup: 0, split: 'off', splitRatio: 0.5, layout: defaultLayout(), prefs: defaultPrefs(),
+    groups: [{file: 'main.asm', tabs: ['main.asm', 'arithmetic.asm'], preview:null}, emptyGroup()],
+    activeGroup: 0, split: 'off', splitRatio: 0.5, layout: defaultLayout(), executeLayout: defaultExecuteLayout(), prefs: defaultPrefs(),
     directories: [], folders: ['examples'], rootOpen: true, theme: 'dark'
   });
   const key = 'mips-forge-workspace-v1';
@@ -2760,40 +2865,41 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         const stored = value.files.find(item => item.name === file.name);
         if (Array.isArray(stored.languages)) file.languages = [...new Set(stored.languages.filter(id => validIds.has(id)))];
       }
-      function group(stored, defaultFile) {
-        const file = byName.has(stored?.file) ? stored.file : defaultFile;
+      function group(stored, defaultFile = null) {
         const tabs = Array.isArray(stored?.tabs) ? [...new Set(stored.tabs.filter(name => byName.has(name)))] : [];
-        if (!tabs.includes(file)) tabs.push(file);
-        return {file, tabs};
+        const file = byName.has(stored?.file) ? stored.file : tabs.at(-1) ?? (stored?.file === null || Array.isArray(stored?.tabs) ? null : defaultFile);
+        if (file && !tabs.includes(file)) tabs.push(file);
+        return {file, tabs, preview: tabs.includes(stored?.preview) ? stored.preview : null};
       }
-      const first = group(value.groups?.[0] ?? value, files[0].name);
-      const second = group(value.groups?.[1], files.find(x => x.name !== first.file)?.name ?? first.file);
       const split = ['right', 'below'].includes(value.split) ? value.split : 'off';
-      const layout = defaultLayout();
-      const found = new Set();
-      for (const side of sides) {
-        if (Array.isArray(value.layout?.order?.[side])) {
-          layout.order[side] = value.layout.order[side].filter(id => {
+      const first = group(value.groups?.[0] ?? value, files[0].name);
+      const second = split === 'off' ? emptyGroup() : group(value.groups?.[1]);
+      function loadLayout(stored, fallback) {
+        if (!stored) return fallback;
+        const found = new Set();
+        for (const side of sides) {
+          fallback.order[side] = Array.isArray(stored.order?.[side]) ? stored.order[side].filter(id => {
             if (!Object.hasOwn(panelNames, id) || found.has(id)) return false;
             found.add(id);
             return true;
-          });
-        } else layout.order[side] = [];
-        const size = value.layout?.size?.[side];
-        if (Number.isFinite(size)) layout.size[side] = Math.max(116, Math.min(1800, size));
+          }) : [];
+          if (Number.isFinite(stored.size?.[side])) fallback.size[side] = Math.max(116, Math.min(1800, stored.size[side]));
+        }
+        for (const [id, side] of Object.entries(panelDefaults)) {
+          if (!found.has(id)) fallback.order[side].push(id);
+          const weight = stored.weights?.[id];
+          if (Number.isFinite(weight) && weight > 0) fallback.weights[id] = Math.min(100, weight);
+        }
+        if (Array.isArray(stored.hidden)) fallback.hidden = stored.hidden.filter(id => Object.hasOwn(panelNames, id));
+        return fallback;
       }
-      for (const [id, side] of Object.entries(panelDefaults)) {
-        if (!found.has(id)) layout.order[side].push(id);
-        const weight = value.layout?.weights?.[id];
-        if (Number.isFinite(weight) && weight > 0) layout.weights[id] = Math.min(100, weight);
-      }
-      if (Array.isArray(value.layout?.hidden)) layout.hidden = value.layout.hidden.filter(id => Object.hasOwn(panelNames, id));
       const prefs = defaultPrefs();
       prefs.guides = value.prefs?.guides === true;
       prefs.hints = value.prefs?.hints !== false;
       if (['1','5','15','30','60'].includes(value.prefs?.speed)) prefs.speed = value.prefs.speed;
       model = {
-        files, languages, groups: [first, second], split, layout, prefs,
+        files, languages, groups: [first, second], split, prefs,
+        layout: loadLayout(value.layout, defaultLayout()), executeLayout: loadLayout(value.executeLayout, defaultExecuteLayout()),
         activeGroup: split !== 'off' && value.activeGroup === 1 ? 1 : 0,
         splitRatio: Number.isFinite(value.splitRatio) ? Math.min(0.86, Math.max(0.14, value.splitRatio)) : 0.5,
         directories: Array.isArray(value.directories) ? value.directories.filter(x => typeof x === 'string' && x) : [],
@@ -2812,7 +2918,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   const view = {
     program: null, vm: E.reset(null), logs: [], outputStart: 0, errors: new Set(),
     running: false, waiting: null, resume: false, timed: 0, skipPoint: null,
-    source: null, phase: 'Ready', build: 'Ready to assemble', problem: false, bottom: 'console',
+    source: null, mode:'edit', phase: 'Ready', build: 'Ready to assemble', problem: false, bottom: 'console',
     registers: 'tracked', bank:'active', devices:{files:new Map()}, reference: 'custom', format: 'hex',
     collapsed: false, saveTimer: null, toastTimer: null
   };
@@ -2828,6 +2934,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   stage.append(secondEditor);
   const get = (id, index = model.activeGroup) => $(index ? id + '-2' : id);
   const editorGroup = (index = model.activeGroup) => model.groups[index];
+  const tabMarkup = [null,null];
   const byPath = path => model.files.find(item => item.name === path);
   const file = (index = model.activeGroup) => byPath(editorGroup(index).file);
   const language = () => [BASE, ...model.languages].find(item => item.id === model.language) || BASE;
@@ -2871,7 +2978,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     $('theme').innerHTML = icon(model.theme === 'dark' ? 'sun' : 'moon');
     $('theme').setAttribute('aria-label', model.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
   }
-  function renderFiles() {
+  function renderExplorer() {
     const root = {children: new Map(), files: []};
     function ensureFolders(parts) {
       let parent = root;
@@ -2893,25 +3000,51 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       return files + folders;
     }
     $('file-tree').innerHTML = '<button class="tree-row root" data-folder="" type="button" aria-expanded="' + model.rootOpen + '">' + symbol(model.rootOpen ? 'chevron-down' : 'chevron-right') + '<span class="folder-icon">' + icon(model.rootOpen ? 'folder-open' : 'folder') + '</span><span class="tree-label">playground</span></button>' + (model.rootOpen ? children(root, '', 1) : '');
+  }
+  function renderFiles(rebuildTree = true) {
+    if (rebuildTree) renderExplorer();
+    else for (const button of $('file-tree').querySelectorAll('[data-file]')) button.classList.toggle('selected', button.dataset.file === editorGroup().file);
     for (let i = 0; i < model.groups.length; i++) {
       const group = editorGroup(i);
+      const current = file(i);
+      const empty = !current;
+      const tabs = get('file-tabs', i);
       get('editor-group', i).classList.toggle('active-group', i === model.activeGroup);
-      get('file-tabs', i).innerHTML = group.tabs.map(name => '<div class="file-tab ' + (name === group.file ? 'active' : '') + '"><button type="button" role="tab" aria-selected="' + (name === group.file) + '" data-file="' + esc(name) + '" title="' + esc(name) + '"><span class="file-icon">' + icon('file') + '</span><span>' + esc(baseName(name)) + '</span></button>' + iconButton('x', 'Close ' + name + ' tab', 'data-close-tab="' + esc(name) + '"' + (group.tabs.length === 1 ? ' disabled' : '')) + '</div>').join('');
-      const parts = ['playground', ...group.file.split('/')];
-      get('breadcrumb-path', i).innerHTML = parts.map((part, index) => (index ? symbol('chevron-right') : '') + '<span>' + esc(part) + '</span>').join('');
+      get('editor-group', i).classList.toggle('empty-group', empty);
+      const markup = group.tabs.map(name => {
+        const preview = name === group.preview;
+        const styles = (name === group.file ? ' active' : '') + (preview ? ' preview' : '');
+        return '<div class="file-tab' + styles + '"><button type="button" role="tab" aria-selected="' + (name === group.file) +
+          '" data-file="' + esc(name) + '" title="' + esc(name + (preview ? ' · Preview. Double-click to keep open.' : '')) + '">' +
+          '<span class="file-icon">' + icon('file') + '</span><span>' + esc(baseName(name)) + '</span></button>' +
+          iconButton('x', 'Close ' + name + ' tab', 'data-close-tab="' + esc(name) + '"') + '</div>';
+      }).join('');
+      if (tabMarkup[i] !== markup) {
+        tabs.innerHTML = markup;
+        tabMarkup[i] = markup;
+      }
+      get('empty-editor', i).hidden = !empty;
+      get('editor-container', i).hidden = empty;
+      get('file-actions', i).hidden = empty;
+      const breadcrumb = get('breadcrumb-path', i);
+      breadcrumb.parentElement.hidden = empty;
+      if (!current) {
+        breadcrumb.textContent = '';
+        continue;
+      }
+      const parts = ['playground', ...current.name.split('/')];
+      breadcrumb.innerHTML = parts.map((part, index) => (index ? symbol('chevron-right') : '') + '<span>' + esc(part) + '</span>').join('');
       const langControl = get('file-languages', i);
-      langControl.title = 'File languages · ' + languageLabel(file(i));
-      langControl.classList.toggle('overridden', Array.isArray(file(i).languages));
-      get('split-editor', i).hidden = model.split === 'off';
-      get('split-editor', i).title = 'Close split';
-      get('split-editor', i).setAttribute('aria-label', 'Close split');
-      get('split-editor', i).innerHTML = icon('x');
+      langControl.title = 'File languages · ' + languageLabel(current);
+      langControl.classList.toggle('overridden', Array.isArray(current.languages));
     }
     renderActiveLanguage();
   }
   function renderActiveLanguage() {
-    $('status-language').textContent = languageLabel(file());
-    $('status-language').title = 'Languages in ' + baseName(file().name) + ': ' + languageLabel(file());
+    const current = file();
+    $('status-language').hidden = !current || view.mode !== 'edit';
+    $('status-language').textContent = current ? languageLabel(current) : '';
+    $('status-language').title = current ? 'Languages in ' + baseName(current.name) + ': ' + languageLabel(current) : '';
   }
   function renderLanguages() {
     const all = [...model.languages, BASE];
@@ -2919,9 +3052,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     renderActiveLanguage();
   }
   function renderCursor() {
+    const indicator = $('cursor-position');
+    indicator.hidden = !file() || view.mode !== 'edit';
+    if (indicator.hidden) return;
     const pos = code.selectionDirection === 'backward' ? code.selectionStart : code.selectionEnd;
     const lines = code.value.slice(0, pos).split('\n');
-    $('cursor-position').textContent = 'Ln ' + lines.length + ', Col ' + (lines.at(-1).length + 1);
+    indicator.textContent = 'Ln ' + lines.length + ', Col ' + (lines.at(-1).length + 1);
   }
   function syncScroll(index = model.activeGroup) {
     const source = get('code', index);
@@ -2931,7 +3067,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function loadEditor(index) {
     const source = get('code', index);
-    source.value = file(index).code;
+    source.value = file(index)?.code ?? '';
     source.scrollTop = 0;
     source.scrollLeft = 0;
     source.setSelectionRange(0, 0);
@@ -2943,6 +3079,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function renderEditor(index) {
     const item = file(index);
+    if (!item) return;
     const source = get('code', index);
     const active = view.source === item.name ? view.program?.machine[view.vm.pc]?.source.line : null;
     const marked = view.running || view.phase === 'Paused' || view.phase === 'Waiting for input' || view.phase === 'Runtime error' ? active : null;
@@ -2989,9 +3126,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     for (const char of text) width += char === '\t' ? 4 - width % 4 : 1;
     return width;
   }
-  function focusLine(line, focus = false, path = view.source ?? file().name) {
-    if (!line || !byPath(path)) return;
-    const index = file().name === path ? model.activeGroup : model.split !== 'off' ? model.groups.findIndex(group => group.file === path) : -1;
+  function focusLine(line, focus = false, path = view.source ?? file()?.name) {
+    if (!line || !byPath(path) || !focus && view.mode !== 'edit') return;
+    if (focus) setMode('edit');
+    const index = file()?.name === path ? model.activeGroup : model.split !== 'off' ? model.groups.findIndex(group => group.file === path) : -1;
     if (index < 0 && !focus) return;
     if (index < 0) setFile(path);
     else if (focus) activateGroup(index);
@@ -3098,9 +3236,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     $('run').firstElementChild.innerHTML = icon(view.running ? 'stop' : 'play');
     $('run-label').textContent = view.running ? 'Stop' : 'Run';
     $('run').setAttribute('aria-label', view.running ? 'Stop program' : 'Run program');
-    $('step').disabled = view.running || Boolean(view.waiting);
+    const hasFile = Boolean(executionFile());
+    $('assemble').disabled = !hasFile;
+    $('step').disabled = !hasFile || view.running || Boolean(view.waiting);
     $('step-back').disabled = view.running || !view.vm.history.length;
-    $('run').disabled = Boolean(view.waiting);
+    $('run').disabled = (!view.running && !hasFile) || Boolean(view.waiting);
+    $('reset').disabled = !hasFile && !view.program;
     $('program-input').hidden = !view.waiting;
     if (view.waiting) {
       const service = view.waiting.service;
@@ -3149,9 +3290,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function showExecution() {
     renderPhase();
-    renderEditors();
+    if (view.mode === 'edit') renderEditors();
     renderRegs();
     renderConsole();
+    renderExecutionPane();
     $('export-assembly').disabled = !view.program;
   }
   function stop() {
@@ -3186,36 +3328,87 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     hideCompletion();
     model.activeGroup = index;
     code = get('code', index);
-    if (render) renderFiles();
+    if (render) renderFiles(false);
     renderCursor();
+    renderPhase();
     save();
   }
-  function setFile(name, index = model.activeGroup) {
+  function setFile(name, index = model.activeGroup, behavior = 'keep') {
     if (!byPath(name)) return;
     activateGroup(index, false);
     hideCompletion();
     const group = editorGroup(index);
+    if (!group.tabs.includes(name)) {
+      if (behavior === 'preview' && group.preview) group.tabs[group.tabs.indexOf(group.preview)] = name;
+      else group.tabs.push(name);
+      if (behavior === 'preview') group.preview = name;
+    } else if (behavior === 'keep' && name === group.preview) group.preview = null;
     if (group.file !== name) {
       group.file = name;
       loadEditor(index);
     }
-    if (!group.tabs.includes(name)) group.tabs.push(name);
-    renderFiles();
+    renderFiles(false);
     renderEditors();
+    renderPhase();
     save();
   }
-  function setSplit(mode, keep = model.activeGroup) {
-    if (mode === model.split) return;
-    if (mode === 'off' && keep === 1) {
-      model.groups.reverse();
-      loadEditor(0);
-      loadEditor(1);
+  function closeFile(name, index) {
+    const group = editorGroup(index);
+    const at = group.tabs.indexOf(name);
+    if (at < 0) return;
+    group.tabs.splice(at, 1);
+    if (group.preview === name) group.preview = null;
+    if (group.file === name) {
+      group.file = group.tabs[Math.min(at, group.tabs.length - 1)] ?? null;
+      loadEditor(index);
     }
-    model.split = mode;
-    if (mode === 'off') activateGroup(0, false);
-    renderLayout();
-    renderFiles();
+    hideCompletion();
+    renderFiles(false);
     renderEditors();
+    renderPhase();
+    save();
+    if (!group.file && index === model.activeGroup) get('empty-editor',index).focus({preventScroll:true});
+  }
+  function splitFile(path, side) {
+    if (!path || !byPath(path) || model.split !== 'off') return;
+    const newFirst = side === 'left' || side === 'top';
+    const fresh = {file:path, tabs:[path], preview:null};
+    const existing = editorGroup(0);
+    const {selectionStart, selectionEnd, selectionDirection, scrollTop, scrollLeft} = get('code',0);
+    model.groups = newFirst ? [fresh, existing] : [existing, fresh];
+    model.split = side === 'left' || side === 'right' ? 'right' : 'below';
+    model.splitRatio = 0.5;
+    model.activeGroup = newFirst ? 0 : 1;
+    code = get('code');
+    loadEditor(1);
+    if (newFirst) {
+      loadEditor(0);
+      const moved = get('code',1);
+      moved.setSelectionRange(selectionStart,selectionEnd,selectionDirection);
+      moved.scrollTop = scrollTop;
+      moved.scrollLeft = scrollLeft;
+    }
+    renderLayout();
+    renderFiles(false);
+    renderEditors();
+    renderPhase();
+    save();
+  }
+  function resetEditorLayout() {
+    if (model.split === 'off') return;
+    const active = editorGroup();
+    const other = editorGroup(1 - model.activeGroup);
+    const tabs = [...new Set([...active.tabs, ...other.tabs])];
+    model.groups = [{file:active.file ?? other.file, tabs, preview:active.preview}, emptyGroup()];
+    model.split = 'off';
+    model.activeGroup = 0;
+    model.splitRatio = 0.5;
+    code = get('code');
+    loadEditor(0);
+    loadEditor(1);
+    renderFiles(false);
+    renderEditors();
+    renderPhase();
     save();
   }
   function setLanguage(id) {
@@ -3234,19 +3427,25 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     hideCompletion();
   }
   function onEdit() {
-    const previous = file().code.split('\n'), next = code.value.split('\n');
+    const edited = file();
+    if (!edited) return;
+    const group = editorGroup();
+    if (group.preview === edited.name) {
+      group.preview = null;
+      renderFiles(false);
+    }
+    const previous = edited.code.split('\n'), next = code.value.split('\n');
     const delta = next.length - previous.length;
-    if (delta && file().points.length) {
+    if (delta && edited.points.length) {
       let prefix = 0, suffix = 0;
       while (prefix < Math.min(previous.length, next.length) && previous[prefix] === next[prefix]) prefix++;
       while (suffix < Math.min(previous.length, next.length) - prefix && previous[previous.length - 1 - suffix] === next[next.length - 1 - suffix]) suffix++;
-      file().points = [...new Set(file().points.flatMap(point => {
+      edited.points = [...new Set(edited.points.flatMap(point => {
         if (point <= prefix) return [point];
         if (point > previous.length - suffix) return [point + delta];
         return point <= next.length - suffix ? [point] : [];
       }))];
     }
-    const edited = file();
     edited.code = code.value;
     const other = 1 - model.activeGroup;
     if (file(other) === edited) {
@@ -3261,9 +3460,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     renderEditors();
     save();
   }
-  function assemble(sample = false) {
+  function assemble(sample = false, item = executionFile()) {
+    if (!item) {
+      toast('Open a source file to assemble it.');
+      return false;
+    }
     hideCompletion();
-    const item = file();
     const result = E.assemble(item.code, enabledLanguages(item));
     view.source = item.name;
     view.program = result.errors.length ? null : result;
@@ -3308,6 +3510,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     view.phase = 'Finished';
     log('success', view.vm.exit === undefined ? 'Finished at the end of the text segment.' : 'Program exited with code ' + view.vm.exit + '.');
   }
+  function focusProgramInput() {
+    queueMicrotask(() => ($('syscall-value').hidden ? $('syscall-send') : $('syscall-value')).focus());
+  }
   function runError(error, resume) {
     stop();
     if (error instanceof E.InputNeeded) {
@@ -3317,7 +3522,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       panel('console');
       setCollapsed(false);
       revealPanel('bottom');
-      queueMicrotask(() => ($('syscall-value').hidden ? $('syscall-send') : $('syscall-value')).focus());
+      focusProgramInput();
     } else {
       view.phase = 'Runtime error';
       const line = view.program?.machine[view.vm.pc]?.source.line;
@@ -3328,12 +3533,18 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
   }
   function prepareExecution(useCurrent = false) {
-    if ((!view.program || !useCurrent && view.source !== file().name) && !assemble()) return false;
+    const item = useCurrent ? byPath(view.source) ?? executionFile() : executionFile();
+    if (!item) {
+      toast('Open a source file to run it.');
+      return false;
+    }
+    if ((!view.program || view.source !== item.name) && !assemble(false,item)) return false;
     if (view.vm.halted || view.phase === 'Runtime error') resetExecution();
     return true;
   }
   function oneStep(input = []) {
     if (!prepareExecution(input.length > 0)) return;
+    setMode('execute');
     try {
       E.step(view.vm, input);
       playProgramAudio();
@@ -3397,6 +3608,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       } else if (view.vm.steps % 1800 === 0) {
         renderRegs();
         renderConsole();
+        renderExecutionPane();
       }
       view.timed = setTimeout(batch, Math.min(2147483647, Math.max(view.vm.sleep - Date.now(), speed === 'max' ? 10 : 1000 / Number(speed))));
     } else {
@@ -3412,7 +3624,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       showExecution();
       return;
     }
-    if (view.waiting || !prepareExecution(useCurrent === true)) return;
+    if (view.waiting || !prepareExecution(useCurrent)) return;
+    setMode('execute');
+    panel('console');
     view.running = true;
     view.phase = 'Running';
     renderPhase();
@@ -3450,7 +3664,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     $('confirm-action').onclick = () => { callback(); dialog.close(); };
   }
   function fileDialog(rename = false) {
-    const original = file().name;
+    const original = file()?.name;
+    if (rename && !original) return;
     showDialog(rename ? 'File actions' : 'New file', 'file', '<form id="file-form" novalidate><div class="form-grid"><label class="field full">File path<input name="path" autocomplete="off" maxlength="120" value="' + (rename ? esc(original) : '') + '" placeholder="examples/new.asm" required><small>Use slashes to create folders in the explorer.</small></label>' + (rename ? '' : languageFields(null)) + '</div>' + formError + '<div class="dialog-actions">' + (rename ? action('Delete file', 'danger', 'type="button" id="delete-file"') + action('File languages', 'secondary', 'type="button" id="open-file-languages"') : '') + spacer + cancel() + action(rename ? 'Rename' : 'Create file', 'primary', 'type="submit"') + '</div></form>');
     const form = $('file-form');
     if (rename) {
@@ -3468,14 +3683,17 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           file().name = name;
           for (const group of model.groups) {
             if (group.file === original) group.file = name;
+            if (group.preview === original) group.preview = name;
             group.tabs = group.tabs.map(tab => tab === original ? name : tab);
           }
           if (view.source === original) view.source = name;
-          renderFiles();
+          renderFiles(false);
         } else {
           model.files.push({name, code: '', points: [], languages: readLanguageFields(form)});
+          setMode('edit');
           setFile(name);
         }
+        renderExplorer();
         save();
         dialog.close();
         code.focus();
@@ -3487,14 +3705,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (!model.files.length) model.files.push({name: 'main.asm', code: '', points: []});
       model.groups.forEach((group, index) => {
         group.tabs = group.tabs.filter(name => name !== original);
+        if (group.preview === original) group.preview = null;
         if (group.file === original) {
-          group.file = group.tabs.at(-1) ?? model.files[0].name;
-          if (!group.tabs.includes(group.file)) group.tabs.push(group.file);
+          group.file = group.tabs.at(-1) ?? null;
           loadEditor(index);
         }
       });
       renderFiles();
       renderEditors();
+      renderPhase();
       save();
     }, () => fileDialog(true));
   }
@@ -3511,6 +3730,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     return form.elements.inheritLanguages.checked ? null : new FormData(form).getAll('fileLanguage');
   }
   function fileLanguageDialog(item) {
+    if (!item) return;
     showDialog('Languages for ' + baseName(item.name), 'braces',
       '<p class="dialog-copy">Choose which custom instructions this file can assemble and suggest.</p><form id="file-language-form">' + languageFields(item.languages) + '<div class="dialog-actions">' + spacer + cancel() + action('Apply', 'primary', 'type="submit"') + '</div></form>');
     const form = $('file-language-form');
@@ -3575,7 +3795,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         opened = unique;
       } catch { failed++; }
     }
-    if (opened) { openAncestors(opened); setFile(opened); }
+    if (opened) {
+      openAncestors(opened);
+      setMode('edit');
+      setFile(opened);
+      renderExplorer();
+    }
     if (failed) toast(failed + ' file' + (failed === 1 ? ' could' : 's could') + ' not be imported. Use text files up to 1 MiB.');
   }
   function languageDialog(id = '') {
@@ -3777,8 +4002,13 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     render();
   }
   function insertInstruction(syntax) {
+    if (!file()) {
+      toast('Open a file in the active editor first.');
+      return;
+    }
     syntax = syntax.replaceAll('\n', '\n    ');
     if (dialog.open) dialog.close();
+    setMode('edit');
     const end = code.value.indexOf('\n', code.selectionEnd);
     const spot = end < 0 ? code.value.length : end;
     const indentation = '    ';
@@ -3788,10 +4018,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     code.focus();
   }
   function helpDialog() {
-    const shortcuts = [['F5', 'Run, continue or stop'], ['F10', 'Step by source instruction'], ['Shift + F10', 'Reverse the last source instruction'], ['Ctrl + Space', 'Show instruction or operand help'], ['Ctrl / ⌘ + \\', 'Toggle a side-by-side editor split'], ['Ctrl / ⌘ + Shift + B', 'Assemble the active file'], ['Ctrl / ⌘ + S', 'Save the workspace now'], ['Tab / Shift + Tab', 'Indent / unindent in the editor'], ['Alt + B', 'Toggle a breakpoint on the current line'], ['Esc', 'Leave the editor and focus the console']];
+    const shortcuts = [['F5', 'Run, continue or stop'], ['F10', 'Step by source instruction'], ['Shift + F10', 'Reverse the last source instruction'], ['Ctrl + Space', 'Show instruction or operand help'], ['Ctrl / ⌘ + \\', 'Split the current file to the right'], ['Ctrl / ⌘ + Shift + B', 'Assemble the active file'], ['Ctrl / ⌘ + S', 'Save the workspace now'], ['Tab / Shift + Tab', 'Indent / unindent in the editor'], ['Alt + B', 'Toggle a breakpoint on the current line'], ['Esc', 'Leave the editor and focus the console']];
     const table = '<table class="key-table"><tbody>' + shortcuts.map(([key, action]) => '<tr><td><kbd>' + key + '</kbd></td><td>' + action + '</td></tr>').join('') + '</tbody></table>';
-    showDialog('Workbench help', 'help', '<p class="dialog-copy">Choose a workspace default in the Languages panel or set languages for a single file with its braces button. A custom language adds instructions to the supported base MIPS set. Click a line number to toggle a breakpoint. Drag a file tab to an editor edge to split it. Drag a panel by its grip to move it. Restore hidden panels from View.</p>' + table +
-      '<h3 class="help-heading">Assembler and simulator</h3><p class="dialog-copy">The active file assembles on its own. Use the Assembled tab to inspect machine words and download expanded MIPS source. Delayed branching is disabled. Simulation begins at <code>main</code> when present. The register inspector tracks reads and writes from each source step. Step Back restores registers, memory and program output from recent source steps.</p>' +
+    showDialog('Workbench help', 'help', '<p class="dialog-copy">Choose a workspace default in the Languages panel or set languages for a single file with its braces button. A custom language adds instructions to the supported base MIPS set. Single-click an Explorer file to preview it. Double-click to keep it open. Click a line number to toggle a breakpoint. Drag a file tab to an editor edge to split it. Drag a panel by its grip to move it. Restore hidden panels from View.</p>' + table +
+      '<h3 class="help-heading">Assembler and simulator</h3><p class="dialog-copy">Run opens Execute, where the Text Segment shows machine words and source lines and the Data Segment shows live memory. Use the breakpoint checkboxes to pause on source instructions. Edit returns to your editor panes. Delayed branching is disabled. Simulation begins at <code>main</code> when present. The register inspector tracks reads and writes from each source step. Step Back restores registers, memory and program output from recent source steps.</p>' +
       '<p class="dialog-copy">Browse the Basic, Extended and Syscalls tabs in Instruction Set. Use Program files in the console to upload inputs and download outputs for file syscalls. Dialog syscalls prompt in the console. MIDI services use synthesized tones through browser audio.</p>' +
       '<h3 class="help-heading">Custom instructions</h3><p class="dialog-copy">Integer math wraps to 32 bits. Exponents must be nonnegative. Custom macros may write <code>$at</code>, <code>$k0</code>, <code>$k1</code>, HI and LO. The three scratch registers are reserved and cannot be used as custom operands.</p>' +
       '<p class="dialog-copy">Source files, breakpoints, language definitions, panel layout and settings are saved in this browser. Download source and export language JSON to move your work to another browser.</p>' +
@@ -3866,19 +4096,20 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   const popover = $('view-popover');
   const splitDivider = document.createElement('div');
   let mobilePanel = null;
+  const layoutState = () => view.mode === 'execute' ? model.executeLayout : model.layout;
   let tabDragClick = false;
   let dragging = false;
   splitDivider.className = 'split-divider';
   stage.insertBefore(splitDivider, secondEditor);
 
   function currentSide(id) {
-    return sides.find(side => model.layout.order[side].includes(id));
+    return sides.find(side => layoutState().order[side].includes(id));
   }
   function visibleIn(side) {
-    return model.layout.order[side].filter(id => !model.layout.hidden.includes(id));
+    return layoutState().order[side].filter(id => !layoutState().hidden.includes(id));
   }
   function weightOf(id) {
-    return model.layout.weights[id] ?? ({explorer: 0.43, 'registers-panel': 0.83}[id] ?? 1);
+    return layoutState().weights[id] ?? ({explorer: 0.43, 'registers-panel': 0.83}[id] ?? 1);
   }
   function sideLabel(side) { return side[0].toUpperCase() + side.slice(1); }
   function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
@@ -3926,7 +4157,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     };
   }
   function sizeLayout() {
-    const size = model.layout.size;
+    const size = layoutState().size;
     const width = workspace.clientWidth;
     const height = workspace.clientHeight;
     const left = visibleIn('left').length ? Math.min(size.left, width * 0.47) : 0;
@@ -3983,8 +4214,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           const dimension = element => axis === 'x' ? element.clientWidth : element.clientHeight;
           wireSeparator(divider, axis, 'Resize ' + panelNames[previous.id] + ' and ' + panelNames[id], ([initial, sum, weight], delta) => {
             const ratio = clamp((initial + delta) / (sum || 1), 0.11, 0.89);
-            model.layout.weights[previous.id] = weight * ratio;
-            model.layout.weights[id] = weight * (1 - ratio);
+            layoutState().weights[previous.id] = weight * ratio;
+            layoutState().weights[id] = weight * (1 - ratio);
             sizeLayout();
           }, () => dimension(dock), () => {
             const first = dimension(previous);
@@ -3994,7 +4225,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         }
         placed.append(node);
       }
-      for (const id of model.layout.order[side]) {
+      for (const id of layoutState().order[side]) {
         if (visible.includes(id)) continue;
         panelNodes[id].hidden = true;
         placed.append(panelNodes[id]);
@@ -4005,7 +4236,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         const sizeAxis = horizontal ? 'y' : 'x';
         wireSeparator(border, sizeAxis, 'Resize ' + side + ' dock', (start, delta, total) => {
           const direction = side === 'top' || side === 'left' ? 1 : -1;
-          model.layout.size[side] = clamp(start + direction * delta, 116, total * 0.67);
+          layoutState().size[side] = clamp(start + direction * delta, 116, total * 0.67);
           if (view.collapsed && visible.length === 1 && visible[0] === 'bottom') {
             const relative = start + direction * delta;
             if (relative <= 70) return;
@@ -4025,8 +4256,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     sizeLayout();
   }
   function updatePanel(id, show) {
-    model.layout.hidden = model.layout.hidden.filter(value => value !== id);
-    if (!show) model.layout.hidden.push(id);
+    layoutState().hidden = layoutState().hidden.filter(value => value !== id);
+    if (!show) layoutState().hidden.push(id);
     if (mobilePanel === id && !show) mobilePanel = null;
     renderLayout();
     save();
@@ -4043,14 +4274,14 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         return;
       }
       renderLayout();
-    } else updatePanel(id, model.layout.hidden.includes(id));
+    } else updatePanel(id, layoutState().hidden.includes(id));
   }
   function movePanel(id, side, anchor = null, after = false) {
     if (!sides.includes(side) || id === anchor) return;
     const old = currentSide(id);
     if (old === side && !anchor) return;
-    model.layout.order[old] = model.layout.order[old].filter(item => item !== id);
-    const list = model.layout.order[side];
+    layoutState().order[old] = layoutState().order[old].filter(item => item !== id);
+    const list = layoutState().order[side];
     const index = anchor !== null ? list.indexOf(anchor) : -1;
     if (index < 0) list.push(id);
     else list.splice(index + Number(after), 0, id);
@@ -4114,7 +4345,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const peers = visibleIn(side).filter(item => item !== id);
     const vertical = side === 'left' || side === 'right';
     const extent = vertical ? bounds.width : bounds.height;
-    const portion = clamp(model.layout.size[side] / extent, 0.12, 0.47);
+    const portion = clamp(layoutState().size[side] / extent, 0.12, 0.47);
     const dock = $('dock-' + side).getBoundingClientRect();
     const center = q('.edit-column').getBoundingClientRect();
     const full = vertical ? bounds : center;
@@ -4168,7 +4399,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function startTabDrag(event, origin) {
     const tab = event.target.closest('[data-file]');
-    if (!tab) return;
+    if (!tab || view.mode !== 'edit') return;
     const path = tab.dataset.file;
     pointerDrag(event, tab, next => {
       const {clientX:x, clientY:y} = next;
@@ -4185,21 +4416,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (distance > 0.36 || (v < 0.055 && (side === 'left' || side === 'right'))) return null;
       return {side, rect:fractionRect(bounds, side, 0.5)};
     }, drop => {
-      if (drop.side) {
-        const first = drop.side === 'left' || drop.side === 'top';
-        const original = editorGroup(0).file;
-        model.splitRatio = 0.5;
-        setSplit(['left','right'].includes(drop.side) ? 'right' : 'below');
-        if (first) setFile(original, 1);
-        setFile(path, first ? 0 : 1);
-      } else setFile(path, drop.target);
+      if (drop.side) splitFile(path, drop.side);
+      else setFile(path, drop.target);
     }, () => {
       tabDragClick = true;
       setTimeout(() => { tabDragClick = false; }, 0);
     });
   }
   function renderView() {
-    const rows = Object.entries(panelNames).map(([id, label]) => '<div class="view-row"><label><input type="checkbox" data-panel-visible="' + id + '"' + (!model.layout.hidden.includes(id) ? ' checked' : '') + '> ' + label + '</label><select aria-label="' + label + ' dock position" data-panel-side="' + id + '">' + options(sides.map(side => [side, sideLabel(side)]), currentSide(id)) + '</select>' + iconButton('expand', 'Open ' + label, 'data-panel-open="' + id + '"') + '</div>').join('');
+    const rows = Object.entries(panelNames).map(([id, label]) => '<div class="view-row"><label><input type="checkbox" data-panel-visible="' + id + '"' + (!layoutState().hidden.includes(id) ? ' checked' : '') + '> ' + label + '</label><select aria-label="' + label + ' dock position" data-panel-side="' + id + '">' + options(sides.map(side => [side, sideLabel(side)]), currentSide(id)) + '</select>' + iconButton('expand', 'Open ' + label, 'data-panel-open="' + id + '"') + '</div>').join('');
     popover.innerHTML = '<div class="view-heading">Panels</div>' + rows +
       '<hr><div class="view-actions">' + action('Reset layout', 'quiet', 'data-layout-reset type="button"') + action('Settings', 'quiet', 'data-preferences type="button"') + '</div>';
   }
@@ -4274,10 +4499,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (!target) return;
       if (target.dataset.panelOpen) revealPanel(target.dataset.panelOpen);
       else if (target.hasAttribute('data-layout-reset')) {
-        model.layout = defaultLayout();
-        model.splitRatio = 0.5;
+        if (view.mode === 'execute') model.executeLayout = defaultExecuteLayout();
+        else {
+          model.layout = defaultLayout();
+          resetEditorLayout();
+        }
         mobilePanel = null;
-        setSplit('off');
         setCollapsed(false);
         save();
       } else if (target.hasAttribute('data-preferences')) preferences();
@@ -4486,39 +4713,266 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
     return false;
   }
+  const executeStage = $('execute-workspace');
+  const textPageSize = 160;
+  const memoryPageSize = 128;
+  const executeView = {
+    program: undefined,
+    page: 0,
+    renderedPage: -1,
+    highlighted: null,
+    previousPC: undefined,
+    memoryBase: E.DATA,
+    region: 'data',
+    format: 'hex'
+  };
+
+  function executionFile() {
+    return view.mode === 'execute' ? byPath(view.source) ?? file() : file();
+  }
+  function setMode(mode) {
+    if (view.mode === mode) return;
+    hideCompletion();
+    view.mode = mode;
+    stage.hidden = mode !== 'edit';
+    executeStage.hidden = mode !== 'execute';
+    const editing = mode === 'edit';
+    for (const [id, active] of [['mode-edit',editing], ['mode-execute',!editing]]) {
+      $(id).classList.toggle('selected', active);
+      $(id).setAttribute('aria-pressed', active);
+    }
+    mobilePanel = null;
+    renderLayout();
+    if (!editing && view.waiting) revealPanel('bottom');
+    renderCursor();
+    renderActiveLanguage();
+    renderPhase();
+    if (!editing) {
+      renderExecutionPane();
+      if (view.waiting) focusProgramInput();
+    } else renderEditors();
+  }
+  function memoryRegionAddress(region) {
+    if (region === 'stack') return view.vm.registers[29] >>> 0;
+    if (region === 'heap') return Math.max(0x10040000,view.program?.heap ?? 0);
+    if (region === 'kernel') return 0x90000000;
+    return E.DATA;
+  }
+  function setMemoryAddress(address) {
+    executeView.memoryBase = Math.floor(Math.max(0, Math.min(0xffffffff - memoryPageSize + 1, address)) / 4) * 4;
+    $('memory-address').value = E.hex(executeView.memoryBase);
+    renderMemory();
+  }
+  function renderMemory() {
+    if (!view.program) {
+      $('memory-rows').innerHTML = '<tr><td colspan="5" class="empty">Memory appears after assembly.</td></tr>';
+      return;
+    }
+    const rows = [];
+    const {memoryBase,format} = executeView;
+    const changed = view.vm.history.at(-1)?.effects.memory;
+    for (let entry = 0; entry < memoryPageSize; entry += 16) {
+      const address = memoryBase + entry;
+      const cells = ['<th scope="row">' + E.hex(address) + '</th>'];
+      for (let offset = 0; offset < 16; offset += 4) {
+        const bytes = Array.from({length:4}, (_,i) => view.vm.mem.get(address+offset+i) ?? 0);
+        const word = bytes.reduce((value, byte, i) => value | (byte << (8*i)), 0);
+        const value = format === 'dec' ? String(word) : format === 'ascii' ? bytes.map(byte => byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : '·').join('') : E.hex(word);
+        const latest = bytes.some((_,i) => changed?.has(address+offset+i));
+        cells.push('<td class="' + (latest ? 'memory-write' : '') + '" data-memory-word="' + (address+offset) + '" title="' + E.hex(address+offset) + '">' + esc(value) + '</td>');
+      }
+      rows.push('<tr>' + cells.join('') + '</tr>');
+    }
+    $('memory-rows').innerHTML = rows.join('');
+    $('memory-prev').disabled = memoryBase === 0;
+    $('memory-next').disabled = memoryBase === 0xffffffff - memoryPageSize + 1;
+  }
+  function renderLabels() {
+    const labels = [...(view.program?.labels ?? [])].filter(([name]) => !name.startsWith('@'));
+    labels.sort(([nameA,a],[nameB,b]) => a.address - b.address || nameA.localeCompare(nameB));
+    $('label-rows').innerHTML = labels.map(([name,symbol]) => '<tr><td><button type="button" class="label-link" data-execute-label="' + esc(name) + '">' +
+      esc(name) + '</button></td><td>' + E.hex(symbol.address) + '</td></tr>').join('') || '<tr><td colspan="2" class="empty">No labels.</td></tr>';
+  }
+  function renderTextSegment() {
+    const program = view.program;
+    const machine = program?.machine ?? [];
+    const current = program && !view.vm.halted ? program.byAddress.get(view.vm.pcAddress) : undefined;
+    const following = $('follow-pc').checked;
+    if (following && current !== undefined) executeView.page = Math.floor(current / textPageSize);
+    const offset = executeView.page * textPageSize;
+    const start = offset + 1;
+    const end = Math.min(offset + textPageSize, machine.length);
+    const newPage = executeView.renderedPage !== executeView.page;
+    if (newPage) {
+      const total = machine.length;
+      $('text-rows').innerHTML = machine.slice(offset,end).map((item,i) => {
+        const first = item.source.start === offset+i;
+        return '<tr id="execute-row-' + (offset+i) + '"><td class="breakpoint-cell">' +
+          (first ? '<input type="checkbox" aria-label="Breakpoint on line ' + item.source.line + '" data-execute-point="' + item.source.line + '">' : '') +
+          '</td><td>' + E.hex(item.address) + '</td><td class="machine-word">' + E.hex(item.word) +
+          '</td><td>' + esc(item.asm) + '</td><td><button class="source-link" type="button" data-execute-source="' + item.source.line +
+          '" title="Open source line ' + item.source.line + '"> ' + item.source.line + ' · ' + esc(item.source.text.trim()) + '</button></td></tr>';
+      }).join('');
+      $('text-range').textContent = total ? start + '–' + end + ' of ' + total : '';
+      $('text-prev').disabled = executeView.page === 0;
+      $('text-next').disabled = end >= total;
+      $('text-scroll').scrollTop = 0;
+      executeView.highlighted = null;
+      executeView.renderedPage = executeView.page;
+    }
+    const points = new Set(byPath(view.source)?.points);
+    for (const input of $('text-rows').querySelectorAll('[data-execute-point]')) {
+      input.checked = points.has(Number(input.dataset.executePoint));
+    }
+    const row = current === undefined ? null : $('execute-row-' + current);
+    if (executeView.highlighted !== row) {
+      executeView.highlighted?.classList.remove('next-instruction');
+      executeView.highlighted?.removeAttribute('aria-current');
+      row?.classList.add('next-instruction');
+      row?.setAttribute('aria-current','step');
+      executeView.highlighted = row;
+    }
+    if (following && row && (newPage || current !== executeView.previousPC)) {
+      const viewport = $('text-scroll');
+      const rect = row.getBoundingClientRect(), bounds = viewport.getBoundingClientRect();
+      if (rect.top < bounds.top + 33) viewport.scrollTop -= bounds.top + 33 - rect.top;
+      else if (rect.bottom > bounds.bottom) viewport.scrollTop += rect.bottom - bounds.bottom;
+    }
+    executeView.previousPC = current;
+  }
+  function renderExecutionPane() {
+    if (view.mode !== 'execute') return;
+    const program = view.program;
+    if (executeView.program !== program) {
+      executeView.program = program;
+      executeView.page = 0;
+      executeView.renderedPage = -1;
+      executeView.previousPC = undefined;
+      const available = Boolean(program);
+      $('text-table').hidden = !available;
+      $('text-pages').hidden = !available;
+      $('execute-empty').hidden = available;
+      for (const id of ['execute-export','follow-pc','memory-region','memory-address','memory-format']) $(id).disabled = !available;
+      $('memory-form').querySelector('button[type="submit"]').disabled = !available;
+      $('memory-prev').disabled = !available;
+      $('memory-next').disabled = !available;
+      executeView.memoryBase = memoryRegionAddress(executeView.region);
+      $('memory-address').value = E.hex(executeView.memoryBase);
+      renderLabels();
+    }
+    $('execute-file').textContent = program ? view.source : '';
+    $('execute-file').title = program ? view.source : '';
+    renderTextSegment();
+    renderMemory();
+  }
+  function exportProgram() {
+    if (view.program) download(baseName(view.source).replace(/\.[^.]+$/, '') + '.mips.asm', E.exported(view.program));
+  }
+  function wireExecutionPane() {
+    $('mode-edit').onclick = () => setMode('edit');
+    $('mode-execute').onclick = () => setMode('execute');
+    $('execute-export').onclick = exportProgram;
+    $('follow-pc').onchange = renderTextSegment;
+    for (const [id,direction] of [['text-prev',-1], ['text-next',1]]) {
+      $(id).onclick = () => {
+        $('follow-pc').checked = false;
+        executeView.page += direction;
+        renderTextSegment();
+      };
+    }
+    $('text-rows').onchange = event => {
+      const line = Number(event.target.dataset.executePoint);
+      if (line) togglePoint(line,byPath(view.source));
+    };
+    $('text-rows').onclick = event => {
+      const button = event.target.closest('[data-execute-source]');
+      if (button) focusLine(Number(button.dataset.executeSource),true);
+    };
+    $('label-rows').onclick = event => {
+      const label = event.target.closest('[data-execute-label]')?.dataset.executeLabel;
+      const symbol = view.program?.labels.get(label);
+      if (!symbol) return;
+      if (symbol.segment === 'data') {
+        setMemoryAddress(symbol.address);
+        return;
+      }
+      const row = view.program.byAddress.get(symbol.address);
+      if (row === undefined) {
+        toast('This label is after the last instruction in its segment.');
+        return;
+      }
+      $('follow-pc').checked = false;
+      executeView.page = Math.floor(row / textPageSize);
+      renderTextSegment();
+      const button = $('execute-row-' + row).querySelector('button');
+      button?.focus();
+    };
+    $('memory-region').onchange = () => {
+      executeView.region = $('memory-region').value;
+      setMemoryAddress(memoryRegionAddress(executeView.region));
+    };
+    $('memory-format').onchange = () => {
+      executeView.format = $('memory-format').value;
+      renderMemory();
+    };
+    $('memory-form').onsubmit = event => {
+      event.preventDefault();
+      const address = $('memory-address').value.trim();
+      const symbol = view.program?.labels.get(address);
+      try {
+        if (symbol && symbol.segment !== 'data') throw Error('Choose a data label or a memory address.');
+        setMemoryAddress(symbol?.address ?? E.integer(address,0,0xffffffff));
+      } catch (error) {
+        toast(error.message);
+        $('memory-address').select();
+      }
+    };
+    $('memory-prev').onclick = () => setMemoryAddress(executeView.memoryBase - memoryPageSize);
+    $('memory-next').onclick = () => setMemoryAddress(executeView.memoryBase + memoryPageSize);
+  }
 
   $('file-tree').onpointerdown = event => { if (!narrow.matches || event.pointerType !== 'touch') startTabDrag(event, null); };
-  for (const [box, index] of [[$('file-tree'), null], [get('file-tabs', 0), 0], [get('file-tabs', 1), 1]]) box.addEventListener('click', event => {
-    const open = event.target.closest('[data-file]');
-    const folder = event.target.closest('[data-folder]');
-    const close = event.target.closest('[data-close-tab]');
-    const target = index ?? model.activeGroup;
-    if (open) {
+  $('file-tree').addEventListener('click', event => {
+    const selected = event.target.closest('[data-file]');
+    if (selected) {
       if (tabDragClick) return;
-      setFile(open.dataset.file, target);
-      if (index === null && narrow.matches) {
+      setMode('edit');
+      setFile(selected.dataset.file, model.activeGroup, 'preview');
+      if (narrow.matches && event.pointerType === 'touch') {
         mobilePanel = null;
         renderLayout();
       }
-    } else if (folder) {
-      const name = folder.dataset.folder;
-      if (!name) model.rootOpen = !model.rootOpen;
-      else if (model.folders.includes(name)) model.folders = model.folders.filter(path => path !== name);
-      else model.folders.push(name);
-      renderFiles();
-      save();
-      const restoredFocus = [...$('file-tree').querySelectorAll('[data-folder]')].find(button => button.dataset.folder === name);
-      restoredFocus?.focus({preventScroll: true});
-    } else if (close) {
-      const group = editorGroup(target);
-      const name = close.dataset.closeTab;
-      if (group.tabs.length < 2) return;
-      const at = group.tabs.indexOf(name);
-      group.tabs = group.tabs.filter(tab => tab !== name);
-      if (group.file === name) setFile(group.tabs[Math.min(at, group.tabs.length - 1)], target);
-      else { renderFiles(); save(); }
+      return;
     }
+    const folder = event.target.closest('[data-folder]');
+    if (!folder) return;
+    const name = folder.dataset.folder;
+    if (!name) model.rootOpen = !model.rootOpen;
+    else if (model.folders.includes(name)) model.folders = model.folders.filter(path => path !== name);
+    else model.folders.push(name);
+    renderExplorer();
+    save();
+    const restoredFocus = [...$('file-tree').querySelectorAll('[data-folder]')].find(button => button.dataset.folder === name);
+    restoredFocus?.focus({preventScroll: true});
   });
+  $('file-tree').addEventListener('dblclick', event => {
+    const selected = event.target.closest('[data-file]');
+    if (selected) setFile(selected.dataset.file);
+  });
+  for (const index of [0, 1]) {
+    const tabs = get('file-tabs',index);
+    tabs.addEventListener('click', event => {
+      const selected = event.target.closest('[data-file]');
+      const close = event.target.closest('[data-close-tab]');
+      if (selected && !tabDragClick) setFile(selected.dataset.file, index, 'select');
+      if (close) closeFile(close.dataset.closeTab,index);
+    });
+    tabs.addEventListener('dblclick', event => {
+      const selected = event.target.closest('[data-file]');
+      if (selected) setFile(selected.dataset.file,index);
+    });
+    get('empty-editor',index).addEventListener('focus', () => activateGroup(index));
+  }
   $('language-list').addEventListener('click', event => {
     const select = event.target.closest('[data-language]');
     const settings = event.target.closest('[data-settings]');
@@ -4542,10 +4996,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (event.target.tagName === 'TR' && ['Enter', ' '].includes(event.key)) { event.preventDefault(); go(event); }
     });
   }
-  function togglePoint(line) {
-    const item = file();
+  function togglePoint(line, item = file()) {
+    if (!item) return;
     item.points = item.points.includes(line) ? item.points.filter(point => point !== line) : [...item.points, line];
     renderEditors();
+    renderExecutionPane();
     save();
   }
   $('close-dialog').onclick = () => dialog.close();
@@ -4563,7 +5018,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     });
     get('file-actions', index).onclick = () => { activateGroup(index); fileDialog(true); };
     get('file-languages', index).onclick = () => { activateGroup(index); fileLanguageDialog(file(index)); };
-    get('split-editor', index).onclick = () => setSplit('off', index);
     get('file-tabs', index).onpointerdown = event => startTabDrag(event, index);
     get('download-file', index).onclick = () => download(baseName(file(index).name), file(index).code);
 
@@ -4646,9 +5100,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   $('listing-tab').onclick = () => { panel('listing'); setCollapsed(false); };
   $('clear-console').onclick = () => { view.logs = []; view.outputStart = view.vm.output.length; renderConsole(); };
   $('collapse-console').onclick = () => setCollapsed(!view.collapsed);
-  $('export-assembly').onclick = () => {
-    if (view.program) download(baseName(view.source).replace(/\.[^.]+$/, '') + '.mips.asm', E.exported(view.program));
-  };
+  $('export-assembly').onclick = exportProgram;
   function submitProgramInput(value) {
     if (!view.waiting) return;
     const resume = view.resume;
@@ -4678,7 +5130,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const modifier = event.ctrlKey || event.metaKey;
     if (event.key === 'F5') { event.preventDefault(); prepareAudio(); run(); }
     else if (event.key === 'F10') { event.preventDefault(); if (event.shiftKey) stepBack(); else if (!view.running && !view.waiting) { prepareAudio(); oneStep(); } }
-    else if (modifier && event.code === 'Backslash') { event.preventDefault(); setSplit(model.split === 'off' ? 'right' : 'off'); }
+    else if (modifier && event.code === 'Backslash' && view.mode === 'edit') { event.preventDefault(); splitFile(file()?.name, 'right'); }
     else if (modifier && event.shiftKey && event.key.toLowerCase() === 'b') { event.preventDefault(); assemble(); }
     else if (modifier && event.key.toLowerCase() === 's') { event.preventDefault(); saveNow(); toast(storageProblem ? 'Browser storage unavailable.' : 'Workspace saved.'); }
   });
@@ -4686,6 +5138,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   loadEditor(0);
   loadEditor(1);
   wireLayout();
+  wireExecutionPane();
   renderLayout();
   renderPreferences();
   renderFiles();
