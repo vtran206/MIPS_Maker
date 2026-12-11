@@ -567,8 +567,15 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
 .preference-fields .field { margin-top: 5px; max-width: 200px; }
 .statusbar #build-status { width: auto; padding-inline: 4px; }
 .statusbar #status-language { display: block; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
-.code-line[style*="--indent"] { position: relative; }
-.code-line[style*="--indent"]::before { content: ''; position: absolute; width: var(--indent); top: 0; bottom: 0; left: var(--editor-pad); background: repeating-linear-gradient(90deg, transparent 0 calc(4ch - 1px), color-mix(in srgb, var(--subtle) 43%, transparent) calc(4ch - 1px) 4ch); pointer-events: none; }
+.code-line.has-indent-guide { position: relative; }
+.code-line.has-indent-guide::before {
+  content: ''; position: absolute; width: var(--indent-width); top: 0; bottom: 0; left: var(--editor-pad); pointer-events: none;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--subtle) 36%, transparent) 0 1px, transparent 1px 4ch);
+}
+.code-line.has-indent-guide[style*="--active-indent:"]::after {
+  content: ''; position: absolute; width: 1px; top: 0; bottom: 0; left: calc(var(--editor-pad) + var(--active-indent));
+  background: color-mix(in srgb, var(--muted) 76%, transparent); pointer-events: none;
+}
 .suggestions { position: absolute; z-index: 3; overflow: auto; background: var(--raised); border: 1px solid var(--edge); border-radius: 6px; box-shadow: 0 7px 22px #0006; font-size: 11px; }
 .suggestion-doc { padding: 8px 10px; color: var(--muted); }
 .suggestion-doc code, .suggestion-row code { color: var(--mint); font: 11px/1.45 var(--mono); display: block; overflow-wrap: anywhere; }
@@ -702,6 +709,21 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
   .memory-controls .icon-btn { width: 22px; }
 }
 
+#file-menu {
+  position: fixed; inset: 0 auto auto 0; margin: 0; padding: 4px; width: min(214px, calc(100% - 12px));
+  max-height: calc(100% - 12px); overflow-y: auto; color: var(--text); background: var(--raised);
+  border: 1px solid var(--edge); border-radius: 7px; box-shadow: 0 9px 24px #0005;
+}
+#file-menu button {
+  width: 100%; min-height: 30px; padding: 4px 8px; justify-content: flex-start;
+  border-radius: 4px; color: var(--text); font-size: 12px;
+}
+#file-menu button svg { color: var(--subtle); }
+#file-menu kbd { margin-left: auto; color: var(--subtle); font: inherit; font-size: 11px; white-space: nowrap; }
+#file-menu button:is(:hover,:focus-visible) { outline: none; background: var(--selected); }
+#file-menu button.menu-remove, #file-menu button.menu-remove svg { color: var(--error); }
+#file-menu hr { margin: 3px 2px; border: 0; border-top: 1px solid var(--edge); }
+
 </style>
 </head>
 <body>
@@ -753,7 +775,7 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
     <section class="editor-group" id="editor-group">
       <div id="empty-editor" class="empty-editor" tabindex="0" role="group" aria-label="Empty editor pane" hidden></div>
       <div class="tabs-bar"><div id="file-tabs" class="tabs" role="tablist" aria-label="Open files"></div>
-        <button id="file-actions" class="icon-btn editor-actions" title="File actions" aria-label="File actions"><span data-icon="more"></span></button>
+        <button id="file-actions" class="icon-btn editor-actions" title="File actions" aria-label="File actions" aria-haspopup="menu"><span data-icon="more"></span></button>
       </div>
       <div class="breadcrumb"><div id="breadcrumb-path" class="breadcrumb-path"></div><button id="file-languages" class="icon-btn" title="File languages" aria-label="File languages"><span data-icon="braces"></span></button><button id="download-file" class="icon-btn" title="Download source file" aria-label="Download source file"><span data-icon="download"></span></button></div>
       <div class="editor" id="editor-container">
@@ -851,6 +873,7 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
   </footer>
 </div>
 <div id="view-popover" popover aria-label="View options"></div>
+<div id="file-menu" popover role="menu" aria-label="File actions"></div>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="dialog-inner">
     <header class="dialog-head"><div id="dialog-emblem" class="dialog-emblem"></div><h2 id="dialog-title"></h2><button id="close-dialog" class="icon-btn" title="Close dialog" aria-label="Close dialog"><span data-icon="x"></span></button></header>
@@ -2839,7 +2862,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     size: {left:214, right:285, top:185, bottom:184}, weights: {}
   });
   const emptyGroup = () => ({file:null, tabs:[], preview:null});
-  const defaultPrefs = () => ({guides: false, hints: true, speed: 'max'});
+  const defaultPrefs = () => ({guides: true, hints: true, speed: 'max'});
   const initial = () => ({
     languages: [{...BASE, id: 'forge', name: 'Forge Assembly', rules: demoRules}],
     language: 'forge',
@@ -2857,7 +2880,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       const value = JSON.parse(localStorage.getItem(key));
       if (!value || !Array.isArray(value.files) || !Array.isArray(value.languages)) return;
       const files = value.files.filter(file => typeof file.name === 'string' && typeof file.code === 'string').map(file => ({name: file.name, code: file.code, points: Array.isArray(file.points) ? [...new Set(file.points.filter(p => Number.isInteger(p) && p > 0))] : []}));
-      if (!files.length) return;
       const languages = value.languages.map(item => ({...E.validateLanguage(item,true), id: String(item.id)})).filter(item => item.id !== BASE.id);
       const byName = new Set(files.map(file => file.name));
       const validIds = new Set(languages.map(item => item.id));
@@ -2872,7 +2894,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         return {file, tabs, preview: tabs.includes(stored?.preview) ? stored.preview : null};
       }
       const split = ['right', 'below'].includes(value.split) ? value.split : 'off';
-      const first = group(value.groups?.[0] ?? value, files[0].name);
+      const first = group(value.groups?.[0] ?? value, files[0]?.name);
       const second = split === 'off' ? emptyGroup() : group(value.groups?.[1]);
       function loadLayout(stored, fallback) {
         if (!stored) return fallback;
@@ -2894,7 +2916,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         return fallback;
       }
       const prefs = defaultPrefs();
-      prefs.guides = value.prefs?.guides === true;
+      if (typeof value.prefs?.guides === 'boolean') prefs.guides = value.prefs.guides;
       prefs.hints = value.prefs?.hints !== false;
       if (['1','5','15','30','60'].includes(value.prefs?.speed)) prefs.speed = value.prefs.speed;
       model = {
@@ -2923,6 +2945,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     collapsed: false, saveTimer: null, toastTimer: null
   };
   const dialog = $('dialog');
+  const fileMenu = $('file-menu');
   const stage = $('main-workspace');
   const firstEditor = $('editor-group');
   const secondEditor = firstEditor.cloneNode(true);
@@ -2935,6 +2958,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   const get = (id, index = model.activeGroup) => $(index ? id + '-2' : id);
   const editorGroup = (index = model.activeGroup) => model.groups[index];
   const tabMarkup = [null,null];
+  const indentGuides = [null,null];
   const byPath = path => model.files.find(item => item.name === path);
   const file = (index = model.activeGroup) => byPath(editorGroup(index).file);
   const language = () => [BASE, ...model.languages].find(item => item.id === model.language) || BASE;
@@ -2991,7 +3015,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     for (const dir of model.directories) ensureFolders(dir.split('/'));
     for (const item of model.files) ensureFolders(item.name.split('/').slice(0, -1)).files.push(item.name);
     function children(folder, prefix, depth) {
-      const files = folder.files.map(name => '<button type="button" data-file="' + esc(name) + '" class="tree-row ' + (name === editorGroup().file ? 'selected' : '') + '" style="--depth:' + (depth + 1) + '" title="' + esc(name) + '">' + '<span class="file-icon">' + icon('file') + '</span><span class="tree-label">' + esc(baseName(name)) + '</span></button>').join('');
+      const files = folder.files.map(name => '<button type="button" aria-haspopup="menu" data-file="' + esc(name) + '" class="tree-row ' + (name === editorGroup().file ? 'selected' : '') + '" style="--depth:' + (depth + 1) + '" title="' + esc(name) + '">' + '<span class="file-icon">' + icon('file') + '</span><span class="tree-label">' + esc(baseName(name)) + '</span></button>').join('');
       const folders = [...folder.children.entries()].map(([name, value]) => {
         const path = prefix + name;
         const open = model.folders.includes(path);
@@ -3054,10 +3078,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   function renderCursor() {
     const indicator = $('cursor-position');
     indicator.hidden = !file() || view.mode !== 'edit';
-    if (indicator.hidden) return;
+    if (indicator.hidden) {
+      setActiveIndentGuide(model.activeGroup,-1);
+      return;
+    }
     const pos = code.selectionDirection === 'backward' ? code.selectionStart : code.selectionEnd;
     const lines = code.value.slice(0, pos).split('\n');
     indicator.textContent = 'Ln ' + lines.length + ', Col ' + (lines.at(-1).length + 1);
+    setActiveIndentGuide(1 - model.activeGroup,-1);
+    setActiveIndentGuide(model.activeGroup,lines.length - 1);
   }
   function syncScroll(index = model.activeGroup) {
     const source = get('code', index);
@@ -3067,7 +3096,13 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function loadEditor(index) {
     const source = get('code', index);
-    source.value = file(index)?.code ?? '';
+    const item = file(index);
+    source.value = item?.code ?? '';
+    if (!item) {
+      indentGuides[index] = null;
+      get('code-display',index).replaceChildren();
+      get('line-numbers',index).replaceChildren();
+    }
     source.scrollTop = 0;
     source.scrollLeft = 0;
     source.setSelectionRange(0, 0);
@@ -3079,6 +3114,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function renderEditor(index) {
     const item = file(index);
+    indentGuides[index] = null;
     if (!item) return;
     const source = get('code', index);
     const active = view.source === item.name ? view.program?.machine[view.vm.pc]?.source.line : null;
@@ -3088,7 +3124,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const markers = markersFor(item);
     const display = [], numbers = [];
     const tokenPattern = /"(?:\\.|[^"\\])*"|\$[A-Za-z_0-9]+|[+-]?(?:0[xX][\da-fA-F]+|0[bB][01]+|\d+)|[A-Za-z_.][\w.]*:?/g;
-    for (const [index, line] of source.value.split('\n').entries()) {
+    const lines = source.value.split('\n');
+    const depths = model.prefs.guides ? indentGuideDepths(lines) : null;
+    for (const [index, line] of lines.entries()) {
       const n = index + 1;
       const bad = view.source === item.name && view.errors.has(n);
       const hasPoint = breakpoints.has(n);
@@ -3114,12 +3152,49 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       }
       const comment = line.slice(commentIndex);
       html += esc(body.slice(current)) + (comment ? '<span class="tok-comment">' + esc(comment) + '</span>' : '');
-      const indentation = model.prefs.guides ? indentColumns(line.match(/^[\t ]*/)[0]) : 0;
-      display.push('<span class="code-line' + classes + '"' + (indentation >= 4 ? ' style="--indent:' + indentation + 'ch"' : '') + '>' + (html || ' ') + '</span>');
+      const depth = depths?.[index] ?? 0;
+      display.push('<span class="code-line' + classes + (depth ? ' has-indent-guide" style="--indent-width:' + depth * 4 + 'ch' : '') + '">' + (html || ' ') + '</span>');
     }
     get('line-numbers', index).innerHTML = numbers.join('');
-    get('code-display', index).innerHTML = display.join('');
+    const rendered = get('code-display',index);
+    rendered.innerHTML = display.join('');
+    if (depths) indentGuides[index] = {depths, rows:rendered.children, start:0, end:0, level:0};
     syncScroll(index);
+  }
+  function indentGuideDepths(lines) {
+    const depths = lines.map(line => Math.floor(indentColumns(line.match(/^[\t ]*/)[0]) / 4));
+    let before = 0;
+    for (let i = 0; i < lines.length;) {
+      if (lines[i].trim()) {
+        before = depths[i++];
+        continue;
+      }
+      const start = i;
+      while (i < lines.length && !lines[i].trim()) i++;
+      // Empty rows carry the indentation shared by the adjacent source lines.
+      const shared = Math.min(before, depths[i] ?? before);
+      for (let row = start; row < i; row++) depths[row] = Math.max(depths[row], shared);
+    }
+    return depths;
+  }
+  function setActiveIndentGuide(index,line) {
+    const guide = indentGuides[index];
+    if (!guide) return;
+    const {depths,rows} = guide;
+    const level = depths[line] ?? 0;
+    if (level && level === guide.level && line >= guide.start && line < guide.end) return;
+    if (!level && !guide.level) return;
+    for (let i = guide.start; i < guide.end; i++) rows[i].style.removeProperty('--active-indent');
+    guide.level = level;
+    guide.start = guide.end = 0;
+    if (!level) return;
+    let start = line;
+    let end = line + 1;
+    while (start > 0 && depths[start - 1] >= level) start--;
+    while (end < depths.length && depths[end] >= level) end++;
+    for (let i = start; i < end; i++) rows[i].style.setProperty('--active-indent', (level - 1) * 4 + 'ch');
+    guide.start = start;
+    guide.end = end;
   }
   function indentColumns(text) {
     let width = 0;
@@ -3363,14 +3438,38 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       loadEditor(index);
     }
     hideCompletion();
+    if (collapseEmptySplit()) renderLayout();
     renderFiles(false);
     renderEditors();
     renderPhase();
     save();
-    if (!group.file && index === model.activeGroup) get('empty-editor',index).focus({preventScroll:true});
+    if (!file()) get('empty-editor').focus({preventScroll:true});
+  }
+  function useSinglePane(index, tabs = editorGroup(index).tabs) {
+    const group = editorGroup(index);
+    const survivor = get('code', index);
+    const {selectionStart, selectionEnd, selectionDirection, scrollLeft, scrollTop} = survivor;
+    model.groups = [{...group,tabs},emptyGroup()];
+    model.split = 'off';
+    model.activeGroup = 0;
+    model.splitRatio = 0.5;
+    code = get('code',0);
+    if (index === 1) {
+      loadEditor(0);
+      code.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+      code.scrollLeft = scrollLeft;
+      code.scrollTop = scrollTop;
+    }
+    loadEditor(1);
+  }
+  function collapseEmptySplit() {
+    if (model.split === 'off' || model.groups.every(group => group.tabs.length)) return false;
+    useSinglePane(model.groups[1].tabs.length ? 1 : 0);
+    return true;
   }
   function splitFile(path, side) {
     if (!path || !byPath(path) || model.split !== 'off') return;
+    if (!file(0)) { setFile(path,0); return; }
     const newFirst = side === 'left' || side === 'top';
     const fresh = {file:path, tabs:[path], preview:null};
     const existing = editorGroup(0);
@@ -3398,14 +3497,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (model.split === 'off') return;
     const active = editorGroup();
     const other = editorGroup(1 - model.activeGroup);
-    const tabs = [...new Set([...active.tabs, ...other.tabs])];
-    model.groups = [{file:active.file ?? other.file, tabs, preview:active.preview}, emptyGroup()];
-    model.split = 'off';
-    model.activeGroup = 0;
-    model.splitRatio = 0.5;
-    code = get('code');
-    loadEditor(0);
-    loadEditor(1);
+    useSinglePane(model.activeGroup, [...new Set([...active.tabs, ...other.tabs])]);
     renderFiles(false);
     renderEditors();
     renderPhase();
@@ -3663,59 +3755,148 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     $('cancel-confirm').onclick = () => back ? back() : dialog.close();
     $('confirm-action').onclick = () => { callback(); dialog.close(); };
   }
-  function fileDialog(rename = false) {
-    const original = file()?.name;
-    if (rename && !original) return;
-    showDialog(rename ? 'File actions' : 'New file', 'file', '<form id="file-form" novalidate><div class="form-grid"><label class="field full">File path<input name="path" autocomplete="off" maxlength="120" value="' + (rename ? esc(original) : '') + '" placeholder="examples/new.asm" required><small>Use slashes to create folders in the explorer.</small></label>' + (rename ? '' : languageFields(null)) + '</div>' + formError + '<div class="dialog-actions">' + (rename ? action('Delete file', 'danger', 'type="button" id="delete-file"') + action('File languages', 'secondary', 'type="button" id="open-file-languages"') : '') + spacer + cancel() + action(rename ? 'Rename' : 'Create file', 'primary', 'type="submit"') + '</div></form>');
+  function fileActions(item, index) {
+    return [
+      ['Open','file',() => { setMode('edit'); setFile(item.name,index); }],
+      ['Open to the Side','split',() => {
+        setMode('edit');
+        if (model.split === 'off') splitFile(item.name,'right');
+        else setFile(item.name,1-index);
+      },'Control+Enter Meta+Enter','Ctrl+Enter'],
+      ['Rename','pencil',() => renameFileDialog(item),'F2','F2'],
+      ['Properties','settings',() => fileLanguageDialog(item)],
+      ['Download','download',() => download(baseName(item.name),item.code)],
+      ['Delete','trash',() => deleteFileDialog(item),'Delete','Del']
+    ];
+  }
+  function fileShortcut(event, actions) {
+    if (event.shiftKey || event.altKey || (event.ctrlKey && event.metaKey)) return;
+    const modifier = event.ctrlKey ? 'Control+' : event.metaKey ? 'Meta+' : '';
+    const shortcut = modifier + event.key;
+    return actions.find(([, , , keys]) => keys?.split(' ').includes(shortcut))?.[2];
+  }
+  function openFileMenu(item, trigger, index = model.activeGroup, point) {
+    if (!item) return;
+    if (fileMenu.matches(':popover-open')) fileMenu.hidePopover();
+    trigger.focus({preventScroll:true});
+    const entries = fileActions(item,index);
+    fileMenu.setAttribute('aria-label', 'File actions for ' + baseName(item.name));
+    fileMenu.innerHTML = entries.map(([name,glyph,,keys,shortcut], i) => (i === entries.length - 1 ? '<hr role="separator">' : '') +
+      '<button type="button" role="menuitem" tabindex="-1" data-menu-index="' + i + '"' +
+      (name === 'Delete' ? ' class="menu-remove"' : '') + (keys ? ' aria-keyshortcuts="' + keys + '"' : '') +
+      '>' + icon(glyph) + '<span>' + name + '</span>' + (shortcut ? '<kbd aria-hidden="true">' + shortcut + '</kbd>' : '') + '</button>').join('');
+    const items = [...fileMenu.querySelectorAll('[role="menuitem"]')];
+    const invoke = action => {
+      fileMenu.hidePopover();
+      if (byPath(item.name) === item) action();
+    };
+    fileMenu.onclick = event => {
+      const entry = event.target.closest('[data-menu-index]');
+      if (entry) invoke(entries[Number(entry.dataset.menuIndex)][2]);
+    };
+    fileMenu.onkeydown = event => {
+      const shortcut = fileShortcut(event,entries);
+      if (shortcut) {
+        event.preventDefault();
+        event.stopPropagation();
+        invoke(shortcut);
+        return;
+      }
+      if (event.key === 'Tab') {
+        fileMenu.hidePopover();
+        return;
+      }
+      if (!['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const at = items.indexOf(document.activeElement);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
+        (at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+      items[next].focus({preventScroll:true});
+    };
+    fileMenu.showPopover();
+    const anchor = trigger.getBoundingClientRect();
+    const {width,height} = fileMenu.getBoundingClientRect();
+    const x = point?.x ?? anchor.left;
+    const y = point?.y ?? anchor.bottom;
+    fileMenu.style.left = Math.max(6, Math.min(x, innerWidth - width - 6)) + 'px';
+    fileMenu.style.top = Math.max(6, Math.min(y, innerHeight - height - 6)) + 'px';
+    items[0].focus({preventScroll:true});
+  }
+  function fileNameFrom(form, existing = null) {
+    const name = cleanPath(form.elements.path.value);
+    const conflictingFile = model.files.some(item => item !== existing &&
+      (item.name === name || item.name.startsWith(name + '/') || name.startsWith(item.name + '/')));
+    if (conflictingFile || model.directories.some(dir => dir === name || dir.startsWith(name + '/'))) {
+      throw Error('That path conflicts with an existing file or folder.');
+    }
+    return name;
+  }
+  function fileDialog() {
+    showDialog('New file', 'file', '<form id="file-form" novalidate><div class="form-grid"><label class="field full">File path<input name="path" autocomplete="off" maxlength="120" placeholder="examples/new.asm" required><small>Use slashes to create folders in the explorer.</small></label>' + languageFields(null) + '</div>' + formError + '<div class="dialog-actions">' + spacer + cancel() + action('Create file', 'primary', 'type="submit"') + '</div></form>');
     const form = $('file-form');
-    if (rename) {
-      form.elements.path.select();
-      $('open-file-languages').onclick = () => fileLanguageDialog(file());
-    } else wireLanguageFields(form);
+    wireLanguageFields(form);
     form.onsubmit = event => {
       event.preventDefault();
       try {
-        const name = cleanPath(form.elements.path.value);
-        if (rename && name === original) { dialog.close(); return; }
-        if (model.files.some(file => file.name === name || file.name.startsWith(name + '/') || name.startsWith(file.name + '/')) || model.directories.some(dir => dir === name || dir.startsWith(name + '/'))) throw Error('That path conflicts with an existing file or folder.');
+        const name = fileNameFrom(form);
         openAncestors(name);
-        if (rename) {
-          file().name = name;
+        model.files.push({name, code: '', points: [], languages: readLanguageFields(form)});
+        setMode('edit');
+        setFile(name);
+        renderExplorer();
+        dialog.close();
+        code.focus();
+      } catch (error) { errorBox(form, error.message); }
+    };
+  }
+  function renameFileDialog(item) {
+    const original = item.name;
+    showDialog('Rename ' + baseName(original), 'pencil', '<form id="rename-file-form" novalidate><label class="field">File path<input name="path" autocomplete="off" maxlength="120" value="' + esc(original) + '" required></label>' + formError + '<div class="dialog-actions">' + spacer + cancel() + action('Rename', 'primary', 'type="submit"') + '</div></form>');
+    const form = $('rename-file-form');
+    const field = form.elements.path;
+    const start = original.lastIndexOf('/') + 1;
+    const end = original.lastIndexOf('.');
+    field.setSelectionRange(start, end > start ? end : original.length);
+    form.onsubmit = event => {
+      event.preventDefault();
+      try {
+        const name = fileNameFrom(form,item);
+        if (name !== original) {
+          item.name = name;
           for (const group of model.groups) {
             if (group.file === original) group.file = name;
             if (group.preview === original) group.preview = name;
             group.tabs = group.tabs.map(tab => tab === original ? name : tab);
           }
           if (view.source === original) view.source = name;
-          renderFiles(false);
-        } else {
-          model.files.push({name, code: '', points: [], languages: readLanguageFields(form)});
-          setMode('edit');
-          setFile(name);
+          openAncestors(name);
+          renderFiles();
+          renderExecutionPane();
+          save();
         }
-        renderExplorer();
-        save();
         dialog.close();
-        code.focus();
       } catch (error) { errorBox(form, error.message); }
     };
-    if (rename) $('delete-file').onclick = () => confirmDialog('Delete ' + baseName(original) + '?', 'This removes the file and its breakpoints from your workspace.', 'Delete file', () => {
-      if (view.source === original) invalidate();
-      model.files = model.files.filter(item => item.name !== original);
-      if (!model.files.length) model.files.push({name: 'main.asm', code: '', points: []});
-      model.groups.forEach((group, index) => {
-        group.tabs = group.tabs.filter(name => name !== original);
-        if (group.preview === original) group.preview = null;
-        if (group.file === original) {
+  }
+  function deleteFileDialog(item) {
+    const path = item.name;
+    confirmDialog('Delete ' + baseName(path) + '?', 'This removes the file and its breakpoints from your workspace.', 'Delete file', () => {
+      if (view.source === path) invalidate();
+      model.files = model.files.filter(file => file !== item);
+      for (const [index, group] of model.groups.entries()) {
+        group.tabs = group.tabs.filter(name => name !== path);
+        if (group.preview === path) group.preview = null;
+        if (group.file === path) {
           group.file = group.tabs.at(-1) ?? null;
           loadEditor(index);
         }
-      });
+      }
+      if (collapseEmptySplit()) renderLayout();
       renderFiles();
       renderEditors();
       renderPhase();
       save();
-    }, () => fileDialog(true));
+    });
   }
   function languageFields(ids) {
     const choices = model.languages.map(lang => '<label class="check-field"><input type="checkbox" name="fileLanguage" value="' + esc(lang.id) + '"' + (ids?.includes(lang.id) ? ' checked' : '') + '> ' + esc(lang.name) + '</label>').join('');
@@ -3741,7 +3922,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       item.languages = readLanguageFields(form);
       if (view.source === item.name && before !== JSON.stringify(enabledLanguages(item))) invalidate();
       hideCompletion();
-      renderFiles();
+      renderFiles(false);
       renderEditors();
       save();
       dialog.close();
@@ -4020,7 +4201,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   function helpDialog() {
     const shortcuts = [['F5', 'Run, continue or stop'], ['F10', 'Step by source instruction'], ['Shift + F10', 'Reverse the last source instruction'], ['Ctrl + Space', 'Show instruction or operand help'], ['Ctrl / ⌘ + \\', 'Split the current file to the right'], ['Ctrl / ⌘ + Shift + B', 'Assemble the active file'], ['Ctrl / ⌘ + S', 'Save the workspace now'], ['Tab / Shift + Tab', 'Indent / unindent in the editor'], ['Alt + B', 'Toggle a breakpoint on the current line'], ['Esc', 'Leave the editor and focus the console']];
     const table = '<table class="key-table"><tbody>' + shortcuts.map(([key, action]) => '<tr><td><kbd>' + key + '</kbd></td><td>' + action + '</td></tr>').join('') + '</tbody></table>';
-    showDialog('Workbench help', 'help', '<p class="dialog-copy">Choose a workspace default in the Languages panel or set languages for a single file with its braces button. A custom language adds instructions to the supported base MIPS set. Single-click an Explorer file to preview it. Double-click to keep it open. Click a line number to toggle a breakpoint. Drag a file tab to an editor edge to split it. Drag a panel by its grip to move it. Restore hidden panels from View.</p>' + table +
+    showDialog('Workbench help', 'help', '<p class="dialog-copy">Choose a workspace default in the Languages panel or set languages for a single file with its braces button. A custom language adds instructions to the supported base MIPS set. Single-click an Explorer file to preview it. Double-click to keep it open. Right-click for file actions. Click a line number to toggle a breakpoint. Drag a file tab to an editor edge to split it. Drag a panel by its grip to move it. Restore hidden panels from View.</p>' + table +
       '<h3 class="help-heading">Assembler and simulator</h3><p class="dialog-copy">Run opens Execute, where the Text Segment shows machine words and source lines and the Data Segment shows live memory. Use the breakpoint checkboxes to pause on source instructions. Edit returns to your editor panes. Delayed branching is disabled. Simulation begins at <code>main</code> when present. The register inspector tracks reads and writes from each source step. Step Back restores registers, memory and program output from recent source steps.</p>' +
       '<p class="dialog-copy">Browse the Basic, Extended and Syscalls tabs in Instruction Set. Use Program files in the console to upload inputs and download outputs for file syscalls. Dialog syscalls prompt in the console. MIDI services use synthesized tones through browser audio.</p>' +
       '<h3 class="help-heading">Custom instructions</h3><p class="dialog-copy">Integer math wraps to 32 bits. Exponents must be nonnegative. Custom macros may write <code>$at</code>, <code>$k0</code>, <code>$k1</code>, HI and LO. The three scratch registers are reserved and cannot be used as custom operands.</p>' +
@@ -4405,6 +4586,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       const {clientX:x, clientY:y} = next;
       const bounds = stage.getBoundingClientRect();
       if (!inside(bounds,x,y)) return null;
+      if (model.split === 'off' && !file(0)) return {target:0, rect:bounds};
       if (model.split !== 'off') {
         const target = [0,1].find(index => inside(get('editor-group',index).getBoundingClientRect(),x,y));
         if (target == null || target === origin) return null;
@@ -4931,6 +5113,25 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     $('memory-next').onclick = () => setMemoryAddress(executeView.memoryBase + memoryPageSize);
   }
 
+  $('file-tree').addEventListener('contextmenu', event => {
+    const trigger = event.target.closest('[data-file]');
+    if (!trigger) return;
+    event.preventDefault();
+    const point = event.clientX || event.clientY ? {x:event.clientX,y:event.clientY} : undefined;
+    openFileMenu(byPath(trigger.dataset.file),trigger,model.activeGroup,point);
+  });
+  $('file-tree').addEventListener('keydown', event => {
+    const trigger = event.target.closest('[data-file]');
+    const item = trigger && byPath(trigger.dataset.file);
+    if (!item) return;
+    const showMenu = event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
+    const shortcut = showMenu ? null : fileShortcut(event,fileActions(item,model.activeGroup));
+    if (!showMenu && !shortcut) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (showMenu) openFileMenu(item,trigger);
+    else shortcut();
+  });
   $('file-tree').onpointerdown = event => { if (!narrow.matches || event.pointerType !== 'touch') startTabDrag(event, null); };
   $('file-tree').addEventListener('click', event => {
     const selected = event.target.closest('[data-file]');
@@ -5016,7 +5217,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       activateGroup(index);
       togglePoint(Number(line.dataset.line));
     });
-    get('file-actions', index).onclick = () => { activateGroup(index); fileDialog(true); };
+    get('file-actions', index).onclick = event => openFileMenu(file(index),event.currentTarget,index);
     get('file-languages', index).onclick = () => { activateGroup(index); fileLanguageDialog(file(index)); };
     get('file-tabs', index).onpointerdown = event => startTabDrag(event, index);
     get('download-file', index).onclick = () => download(baseName(file(index).name), file(index).code);
@@ -5126,7 +5327,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   $('program-files').onclick = programFilesDialog;
   $('program-upload').onchange = importProgramFiles;
   document.addEventListener('keydown', event => {
-    if (dialog.open) return;
+    if (dialog.open || fileMenu.matches(':popover-open')) return;
     const modifier = event.ctrlKey || event.metaKey;
     if (event.key === 'F5') { event.preventDefault(); prepareAudio(); run(); }
     else if (event.key === 'F10') { event.preventDefault(); if (event.shiftKey) stepBack(); else if (!view.running && !view.waiting) { prepareAudio(); oneStep(); } }
@@ -5137,6 +5338,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   theme();
   loadEditor(0);
   loadEditor(1);
+  collapseEmptySplit();
   wireLayout();
   wireExecutionPane();
   renderLayout();
