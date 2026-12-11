@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>MIPS Forge</title>
+<title>MIPS Maker</title>
 <style>
 /* Embedded font licenses
 Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
@@ -279,11 +279,8 @@ h2, p, pre { margin: 0; }
 code, kbd { font-family: var(--mono); }
 .app { height: 100vh; height: 100dvh; min-height: 440px; display: grid; grid-template-rows: 62px minmax(0, 1fr) 31px; }
 .topbar { display: flex; align-items: center; background: var(--header); border-bottom: 1px solid var(--edge); padding: 0 17px 0 15px; gap: 15px; z-index: 2; }
-.brand { display: flex; align-items: center; gap: 10px; flex: none; width: 185px; font-size: 16px; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
-.brand > div > span { color: var(--mint); }
-.brand small { display: block; margin-top: 5px; color: var(--subtle); font-size: 8.6px; font-weight: 700; letter-spacing: .12em; }
-.brand-icon { width: 35px; height: 35px; border-radius: 8px; background: var(--mint-fill); color: var(--mint-ink); box-shadow: 0 3px 14px #38d89a29; }
-.brand-icon svg { width: 21px; height: 21px; }
+.brand { display: flex; align-items: center; gap: 4px; flex: none; font-size: 16px; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
+.brand > span { color: var(--mint); }
 .toolbar-left { min-width: 0; margin-right: auto; }
 .language-pick { display: flex; align-items: center; height: 35px; position: relative; border: 1px solid var(--edge); border-radius: 7px; background: var(--raised); }
 .language-pick select { max-width: 255px; min-width: 164px; width: 100%; appearance: none; border: 0; background: transparent; padding: 7px 32px 7px 31px; outline-offset: 0; text-overflow: ellipsis; font-weight: 600; }
@@ -305,13 +302,9 @@ code, kbd { font-family: var(--mono); }
 .icon-btn:not(:disabled):hover { background: var(--hover); }
 .icon-btn svg { width: 15px; height: 15px; }
 .toolbar-divider { height: 22px; width: 1px; background: var(--edge); margin: 0 3px; }
-.workspace { display: grid; grid-template-columns: 214px minmax(0, 1fr) 322px; min-height: 0; }
-.workspace.hide-explorer { grid-template-columns: 0 minmax(0, 1fr) 322px; }
-.workspace.hide-inspector { grid-template-columns: 214px minmax(0, 1fr) 0; }
-.workspace.hide-explorer.hide-inspector { grid-template-columns: 0 minmax(0, 1fr) 0; }
-.hide-explorer .explorer, .hide-inspector .inspector { visibility: hidden; }
-.explorer, .inspector { min-width: 0; min-height: 0; background: var(--sidebar); }
-.explorer { display: flex; flex-direction: column; border-right: 1px solid var(--edge); overflow: auto; }
+.workspace { display: grid; grid-template-columns: var(--dock-left, 214px) minmax(0, 1fr) var(--dock-right, 322px); position: relative; min-height: 0; }
+.dock-panel { min-width: 0; min-height: 0; background: var(--sidebar); }
+.explorer { display: flex; flex-direction: column; overflow: auto; }
 .pane-head { display: flex; align-items: center; justify-content: space-between; min-height: 46px; gap: 5px; padding: 0 13px 0 14px; }
 .pane-head h2 { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 11px; font-weight: 700; letter-spacing: .095em; text-transform: uppercase; white-space: nowrap; }
 .pane-head h2 svg { color: var(--subtle); width: 15px; height: 15px; }
@@ -340,7 +333,7 @@ code, kbd { font-family: var(--mono); }
 .explorer-bottom { margin-top: auto; padding: 13px 12px; border-top: 1px solid var(--edge-soft); }
 .small-link { justify-content: flex-start; color: var(--subtle); font-size: 11px; padding: 4px 2px; }
 .small-link svg { width: 13px; height: 13px; }
-.center { display: grid; grid-template-rows: 42px 36px minmax(0, 1fr) auto; min-width: 0; min-height: 0; background: var(--editor); }
+.editor-group { display: grid; grid-template-rows: 42px 36px minmax(0, 1fr); min-width: 0; min-height: 0; background: var(--editor); }
 .tabs-bar, .breadcrumb { display: flex; align-items: center; min-width: 0; border-bottom: 1px solid var(--edge); }
 .tabs-bar { background: var(--panel); }
 .tabs { height: 100%; display: flex; overflow: auto hidden; scrollbar-width: thin; flex: 1; }
@@ -351,11 +344,11 @@ code, kbd { font-family: var(--mono); }
 .file-tab button:first-child svg { width: 14px; height: 14px; }
 .file-tab .icon-btn { height: 24px; width: 24px; margin: 0 6px; }
 .file-tab .icon-btn svg { width: 12px; height: 12px; }
-#file-actions { margin: 0 8px; }
+.editor-actions { margin-right: 6px; }
 .breadcrumb { padding: 0 11px 0 14px; border-color: var(--edge-soft); justify-content: space-between; color: var(--subtle); }
-#breadcrumb-path { display: flex; align-items: center; gap: 7px; white-space: nowrap; min-width: 0; font-size: 11px; overflow: hidden; }
-#breadcrumb-path > span:last-child { overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-#breadcrumb-path svg { width: 12px; height: 12px; }
+.breadcrumb-path { display: flex; align-items: center; gap: 7px; white-space: nowrap; min-width: 0; font-size: 11px; overflow: hidden; }
+.breadcrumb-path > span:last-child { overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.breadcrumb-path svg { width: 12px; height: 12px; }
 .editor { display: grid; grid-template-columns: 57px minmax(0, 1fr); min-height: 0; background: var(--editor); --line-height: 25px; --editor-top: 15px; --editor-pad: 11px; --editor-font: 13px; }
 .gutter { overflow: hidden; user-select: none; padding-top: var(--editor-top); color: var(--faint); }
 #line-numbers { will-change: transform; }
@@ -367,12 +360,12 @@ code, kbd { font-family: var(--mono); }
 .gutter-line.running:not(.breakpoint) .mark { border-radius: 0; background: var(--mint); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .gutter-line.failed .mark { outline: 1px solid var(--error); }
 .code-field { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.code-layer, #code { position: absolute; inset: 0; margin: 0; padding: var(--editor-top) var(--editor-pad) 30px; border: 0; border-radius: 0; tab-size: 4; font: var(--editor-font)/var(--line-height) var(--mono); letter-spacing: 0; white-space: pre; }
+.code-layer, .source-input { position: absolute; inset: 0; margin: 0; padding: var(--editor-top) var(--editor-pad) 30px; border: 0; border-radius: 0; tab-size: 4; font: var(--editor-font)/var(--line-height) var(--mono); letter-spacing: 0; white-space: pre; }
 .code-layer { overflow: hidden; pointer-events: none; }
 .code-layer code { font: inherit; }
-#code { display: block; width: 100%; height: 100%; background: transparent; color: transparent; caret-color: var(--text); resize: none; overflow: auto; outline: 0; }
-#code::selection { color: transparent; background: color-mix(in srgb, var(--selection) 57%, transparent); }
-#code:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--edge-soft); }
+.source-input { display: block; width: 100%; height: 100%; background: transparent; color: transparent; caret-color: var(--text); resize: none; overflow: auto; outline: 0; }
+.source-input::selection { color: transparent; background: color-mix(in srgb, var(--selection) 57%, transparent); }
+.source-input:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--edge-soft); }
 .code-line { display: block; min-height: var(--line-height); width: max-content; min-width: calc(100% + 2 * var(--editor-pad)); margin: 0 calc(-1 * var(--editor-pad)); padding: 0 var(--editor-pad); }
 .code-line.running { background: var(--line-focus); box-shadow: inset 0 1px var(--line-border), inset 0 -1px var(--line-border); }
 .code-line.failed { background: color-mix(in srgb, var(--error) 8%, transparent); }
@@ -384,8 +377,8 @@ code, kbd { font-family: var(--mono); }
 .tok-reg { color: var(--purple); }
 .tok-value { color: var(--gold); }
 .tok-string { color: var(--mint); }
-.bottom { height: clamp(160px, 23vh, 232px); display: grid; grid-template-rows: 39px minmax(0, 1fr); border-top: 1px solid var(--edge); background: var(--panel); min-width: 0; min-height: 0; }
-.bottom.collapsed { height: 39px; grid-template-rows: 39px; }
+.bottom { display: grid; grid-template-rows: 39px minmax(0, 1fr); border-top: 1px solid var(--edge); background: var(--panel); min-width: 0; min-height: 0; }
+.bottom.collapsed { grid-template-rows: 39px; }
 .bottom.collapsed .console-content, .bottom.collapsed .listing-content { display: none; }
 .bottom.collapsed #collapse-console svg { transform: rotate(180deg); }
 .panel-tabs { display: flex; align-items: stretch; gap: 14px; padding: 0 13px; border-bottom: 1px solid var(--edge); }
@@ -414,7 +407,6 @@ code, kbd { font-family: var(--mono); }
 .listing-content td:nth-child(2) { color: var(--mint); }
 .listing-content td:last-child { color: var(--subtle); }
 .empty { padding: 13px 12px; color: var(--subtle); font-size: 12px; }
-.inspector { display: grid; grid-template-rows: minmax(196px, 44%) minmax(0, 1fr); border-left: 1px solid var(--edge); }
 .registers, .reference { display: flex; flex-direction: column; min-height: 0; }
 .compact { padding: 4px 7px; background: var(--raised); border: 1px solid var(--edge); border-radius: 5px; color: var(--muted); font: 10px var(--mono); }
 .register-filters { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 13px 11px; }
@@ -438,7 +430,6 @@ th, td { border-bottom: 1px solid var(--edge-soft); padding: 7px 6px; white-spac
 .register-footer { display: flex; gap: 8px; align-items: center; padding: 8px 13px; border-top: 1px solid var(--edge-soft); font: 11px var(--mono); color: var(--subtle); min-height: 32px; }
 #pc-value { color: var(--blue); }
 .register-read { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10px; }
-.reference { border-top: 1px solid var(--edge); }
 .reference-tabs { display: flex; padding: 0 13px; gap: 14px; border-bottom: 1px solid var(--edge); min-height: 33px; }
 .reference-tab { padding: 1px 4px 6px; border-bottom: 2px solid transparent; color: var(--subtle); font-size: 11px; font-weight: 650; }
 .reference-tab.active { color: var(--mint); border-bottom-color: var(--mint); }
@@ -507,43 +498,13 @@ input:not([type=file]), select.field-input { border: 1px solid var(--edge); back
 .help-heading { font-size: 13px; margin: 14px 0 8px; }
 #toast { position: fixed; right: 14px; bottom: 43px; z-index: 9; max-width: min(410px, calc(100vw - 28px)); padding: 9px 13px; border: 1px solid var(--edge); border-radius: 7px; background: var(--raised); box-shadow: 0 6px 24px #0005; color: var(--text); }
 @media (min-width: 1450px) {
-  .workspace { grid-template-columns: 230px minmax(0, 1fr) 343px; }
-  .workspace.hide-explorer { grid-template-columns: 0 minmax(0, 1fr) 343px; }
-  .workspace.hide-inspector { grid-template-columns: 230px minmax(0, 1fr) 0; }
-  .brand { width: 201px; }
   .editor { --editor-font: 14px; --line-height: 27px; }
 }
 @media (max-width: 1050px) {
-  .workspace { grid-template-columns: 171px minmax(0, 1fr) 269px; }
-  .workspace.hide-explorer { grid-template-columns: 0 minmax(0, 1fr) 269px; }
-  .workspace.hide-inspector { grid-template-columns: 171px minmax(0, 1fr) 0; }
-  .brand { width: 141px; }
   .editor { grid-template-columns: 43px minmax(0, 1fr); }
-  .pane-head { padding-left: 10px; padding-right: 8px; }
-}
-@media (max-width: 800px) {
-  .app { grid-template-rows: 54px minmax(0, 1fr) 31px; }
-  .topbar { padding: 0 8px; gap: 7px; }
-  .brand { width: auto; gap: 6px; }
-  .brand small, .toolbar .help-button, .toolbar-divider, .step-button .action-label { display: none; }
-  .brand-icon { width: 29px; height: 29px; }
-  .brand-icon svg { width: 18px; height: 18px; }
-  .toolbar { gap: 3px; }
-  .toolbar .button { padding: 0 7px; min-width: 0; }
-  .language-pick select { min-width: 0; max-width: 155px; }
-  .workspace, .workspace.hide-explorer, .workspace.hide-inspector, .workspace.hide-explorer.hide-inspector { position: relative; grid-template-columns: minmax(0, 1fr); }
-  .explorer, .inspector { display: none; position: absolute; top: 0; bottom: 0; z-index: 5; width: min(292px, calc(100vw - 24px)); box-shadow: 0 0 23px #0007; }
-  .explorer { left: 0; }
-  .inspector { right: 0; }
-  .workspace.mobile-explorer .explorer { display: flex; visibility: visible; }
-  .workspace.mobile-inspector .inspector { display: grid; visibility: visible; }
-}
-@media (max-width: 470px) {
-  .brand > div, #assemble .action-label, #save-indicator > span:last-child, #status-language { display: none; }
-  .toolbar .icon-btn { width: 25px; }
-  .statusbar { gap: 6px; }
-  .editor { --editor-font: 12px; --line-height: 23px; }
-  .form-grid { grid-template-columns: 1fr; }
+  .pane-head { padding-left: 8px; padding-right: 8px; }
+  .topbar { gap: 9px; }
+  .toolbar { gap: 4px; }
 }
 .last-step { margin: 8px 12px; padding: 8px 9px; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); min-width: 0; }
 .last-step > div { display: flex; justify-content: space-between; gap: 6px; color: var(--subtle); font-size: 10px; }
@@ -556,14 +517,136 @@ input:not([type=file]), select.field-input { border: 1px solid var(--edge); back
   .last-step { margin-top: 3px; margin-bottom: 4px; padding-top: 4px; padding-bottom: 4px; }
   .last-step small { display: none; }
 }
+
+.edit-column { display: grid; grid-template-rows: var(--dock-top, 0) minmax(0, 1fr) var(--dock-bottom, 200px); min-width: 0; min-height: 0; }
+.editor-stage { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; background: var(--editor); }
+.editor-stage[data-split="right"] { grid-template-columns: minmax(0, var(--split-ratio, .5fr)) 6px minmax(0, var(--other-ratio, .5fr)); }
+.editor-stage[data-split="below"] { grid-template-rows: minmax(0, var(--split-ratio, .5fr)) 6px minmax(0, var(--other-ratio, .5fr)); }
+.editor-stage:not([data-split="off"]) .editor-group:not(.active-group) .file-tab.active { box-shadow: inset 0 2px var(--subtle); }
+.editor-stage:not([data-split="off"]) .file-tab { min-width: 96px; }
+.breadcrumb-path { flex: 1; }
+.breadcrumb .icon-btn.overridden { color: var(--mint); }
+.dock { display: flex; position: relative; min-width: 0; min-height: 0; }
+.dock[data-empty="true"] { visibility: hidden; }
+.side-dock { flex-direction: column; }
+.horizontal-dock { flex-direction: row; }
+#dock-left { border-right: 1px solid var(--edge); }
+#dock-right { border-left: 1px solid var(--edge); }
+#dock-top { border-bottom: 1px solid var(--edge); }
+.dock-panel { flex: var(--panel-weight, 1) 1 0; min-width: 0; min-height: 0; position: relative; }
+.side-dock .bottom.collapsed { flex: 0 0 39px; }
+.side-dock .bottom:not(.collapsed) { border-top: 0; }
+.side-dock .bottom .panel-tab { letter-spacing: 0; }
+.side-dock .bottom .panel-tabs { padding: 0 4px; gap: 2px; }
+.side-dock .bottom .panel-tab svg { display: none; }
+.dock > .dock-panel > .pane-head:first-child > h2 { margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
+.dock > .dock-panel > .pane-head:first-child { padding-left: 6px; }
+.dock-grip { cursor: grab; touch-action: none; width: 19px; }
+.dock-grip:active { cursor: grabbing; }
+.dock-grip svg { height: 13px; width: 13px; }
+.bottom .dock-grip { align-self: center; }
+.dock-resizer, .panel-divider, .split-divider { touch-action: none; background: var(--edge); outline-offset: -2px; }
+.dock-resizer { position: absolute; z-index: 4; background: transparent; }
+#dock-left > .dock-resizer { inset: 0 -4px 0 auto; width: 8px; cursor: ew-resize; }
+#dock-right > .dock-resizer { inset: 0 auto 0 -4px; width: 8px; cursor: ew-resize; }
+#dock-top > .dock-resizer { inset: auto 0 -4px; height: 8px; cursor: ns-resize; }
+#dock-bottom > .dock-resizer { inset: -4px 0 auto; height: 8px; cursor: ns-resize; }
+.panel-divider { flex: 0 0 5px; z-index: 1; }
+.side-dock > .panel-divider, [data-split="below"] > .split-divider { cursor: ns-resize; }
+.horizontal-dock > .panel-divider, [data-split="right"] > .split-divider { cursor: ew-resize; }
+.dock-resizer:hover, .dock-resizer:focus-visible, .panel-divider:hover, .panel-divider:focus-visible, .split-divider:hover, .split-divider:focus-visible { background: var(--mint); }
+.workspace.resizing, .workspace.docking { user-select: none; }
+#dock-targets { position: absolute; z-index: 7; inset: 0; pointer-events: none; }
+#dock-targets > div { position: absolute; display: grid; place-items: center; width: clamp(65px, 15vw, 165px); height: 39px; pointer-events: auto; background: var(--mint-wash); border: 1px dashed var(--mint); border-radius: 7px; color: var(--mint); font-weight: 700; box-shadow: 0 4px 16px #0005; }
+#dock-targets [data-dock-target="top"] { left: 50%; top: 8px; transform: translateX(-50%); }
+#dock-targets [data-dock-target="bottom"] { left: 50%; bottom: 8px; transform: translateX(-50%); }
+#dock-targets [data-dock-target="left"] { left: 8px; top: 50%; transform: translateY(-50%); }
+#dock-targets [data-dock-target="right"] { right: 8px; top: 50%; transform: translateY(-50%); }
+#dock-targets > div.drop-here { background: var(--mint-fill); color: var(--mint-ink); }
+.dock-panel.drop-here { outline: 2px solid var(--mint); outline-offset: -2px; }
+.view-menu { color: var(--muted); padding-inline: 8px; }
+.view-menu svg { width: 11px; }
+#view-popover { position: fixed; inset: 58px auto auto 12px; margin: 0; padding: 9px; width: min(310px, calc(100% - 24px)); background: var(--header); color: var(--text); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 10px 34px #0007; }
+.view-heading { padding: 2px 4px 5px; font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: .09em; color: var(--subtle); }
+.view-row { display: grid; grid-template-columns: 1fr 87px; align-items: center; gap: 8px; padding: 3px 4px; }
+.view-row:hover { background: var(--hover); }
+.view-row label, .check-field { display: flex; align-items: center; gap: 7px; font-size: 12px; cursor: pointer; }
+.view-row select { background: var(--editor); border: 1px solid var(--edge); border-radius: 5px; padding: 4px 5px; }
+#view-popover hr { border: 0; border-top: 1px solid var(--edge); margin: 7px 0; }
+.view-layout, .view-actions { display: flex; justify-content: space-between; gap: 4px; }
+.view-layout .current { color: var(--mint); }
+.speed-select { max-width: 99px; min-height: 30px; }
+input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14px; margin: 0; min-height: 0; cursor: pointer; }
+.file-language-fields { border: 1px solid var(--edge); border-radius: 6px; padding: 10px; margin: 0; }
+.file-language-fields legend { padding: 1px 4px; font-size: 11px; font-weight: 650; }
+[data-language-choices], .preference-fields { display: grid; gap: 8px; }
+[data-language-choices] { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--edge-soft); }
+.preference-fields .field { margin-top: 5px; max-width: 200px; }
+.statusbar #build-status { width: auto; padding-inline: 4px; }
+.statusbar #status-language { display: block; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
+.code-line[style*="--indent"] { position: relative; }
+.code-line[style*="--indent"]::before { content: ''; position: absolute; width: var(--indent); top: 0; bottom: 0; left: var(--editor-pad); background: repeating-linear-gradient(90deg, transparent 0 calc(4ch - 1px), color-mix(in srgb, var(--subtle) 43%, transparent) calc(4ch - 1px) 4ch); pointer-events: none; }
+.suggestions { position: absolute; z-index: 3; overflow: auto; background: var(--raised); border: 1px solid var(--edge); border-radius: 6px; box-shadow: 0 7px 22px #0006; font-size: 11px; }
+.suggestion-doc { padding: 8px 10px; color: var(--muted); }
+.suggestion-doc code, .suggestion-row code { color: var(--mint); font: 11px/1.45 var(--mono); display: block; overflow-wrap: anywhere; }
+.suggestion-doc p { margin: 3px 0 0; }
+.operand-help { margin-top: 6px; color: var(--subtle); }
+.operand-help strong { color: var(--blue); }
+.suggestion-options { padding: 3px; }
+.suggestion-doc + .suggestion-options { border-top: 1px solid var(--edge); }
+.suggestion-row { padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+.suggestion-row.selected, .suggestion-row:hover { background: var(--selected); box-shadow: inset 2px 0 var(--mint); }
+.suggestion-row small { display: block; color: var(--muted); font-size: 10px; }
+.suggestion-dialect { display: inline-block; margin: 3px 0; color: var(--subtle); font-size: 10px; }
 @media (max-width: 800px) {
-  .statusbar button { width: auto; gap: 4px; padding: 0 4px; }
+  .app { grid-template-rows: 54px minmax(0, 1fr) 31px; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .topbar { padding-inline: 8px; gap: 6px; }
+  .topbar .toolbar .action-label, .toolbar-divider { display: none; }
+  .toolbar .button { padding: 0 7px; min-width: 0; }
+  .language-pick select { min-width: 0; max-width: 165px; }
+  .dock-resizer, .panel-divider { display: none; }
+  .edit-column { grid-template-rows: 0 minmax(0, 1fr) auto; }
+  .horizontal-dock:not(.mobile-console):not(.mobile-open), .side-dock:not(.mobile-open) { display: none; }
+  #dock-bottom.mobile-console:not(.mobile-open) { height: min(var(--dock-bottom), 31vh); }
+  #dock-bottom.mobile-console:not(.mobile-open) > :not(#bottom) { display: none; }
+  .dock.mobile-open { display: flex; position: absolute; z-index: 5; inset: 5px auto 5px 5px; width: min(345px, calc(100vw - 10px)); border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; box-shadow: 0 10px 34px #0009; }
+  #dock-right.mobile-open { left: auto; right: 5px; }
+  .dock.mobile-open > :not(.mobile-focused) { display: none; }
+  .editor-stage[data-split="right"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--split-ratio, .5fr)) 6px minmax(0, var(--other-ratio, .5fr)); }
+  [data-split="right"] > .split-divider { cursor: ns-resize; }
+  .statusbar button { width: auto; gap: 4px; padding-inline: 4px; }
   .mobile-label { display: inline; }
 }
+@media (max-width: 635px) {
+  .app { grid-template-rows: 84px minmax(0, 1fr) 31px; }
+  .topbar { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 1px 6px; grid-template-rows: 39px 39px; }
+  .topbar:has(.brand[hidden]) { grid-template-columns: auto minmax(0, 1fr); }
+  .topbar .toolbar { grid-column: 1 / -1; justify-content: flex-end; }
+  .topbar .toolbar #run .action-label { display: inline; }
+  .language-pick { min-height: 29px; height: auto; }
+  .language-pick select { max-width: 195px; }
+  #view-popover { top: 39px; }
+}
 @media (max-width: 470px) {
-  #build-status { display: none; }
-  .statusbar > .bar-separator:nth-of-type(2) { display: none; }
-  .topbar .help-button { display: inline-flex; }
+  .statusbar { gap: 5px; }
+  #save-indicator > span:last-child, .statusbar #status-language { display: none; }
+  .statusbar #build-status > span:last-child { display: none; }
+  .editor { --editor-font: 12px; --line-height: 23px; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+#dock-top { grid-row: 1; }
+.editor-stage { grid-row: 2; }
+#dock-bottom { grid-row: 3; }
+.explorer .file-tree { flex: 1; max-height: none; }
+.languages-panel { display: flex; flex-direction: column; overflow: auto; background: var(--sidebar); }
+.languages-panel .left-languages { border-top: 0; flex: 1; }
+.languages-panel .left-languages > .pane-head { padding-left: 6px; }
+.languages-panel .left-languages > .pane-head > h2 { margin-right: auto; }
+.dock-panel .mobile-panel-close, [data-panel-open] { display: none; }
+@media (max-width: 800px) {
+  .mobile-open .mobile-panel-close, [data-panel-open] { display: inline-flex; }
+  .view-row { grid-template-columns: 1fr 84px 24px; }
 }
 
 </style>
@@ -571,49 +654,66 @@ input:not([type=file]), select.field-input { border: 1px solid var(--edge); back
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-icon" data-icon="chip"></span><div>MIPS<span> Forge</span><small>ASSEMBLY WORKBENCH</small></div></div>
+    <div id="brand" class="brand">MIPS<span> Maker</span></div>
+    <button id="view-menu" class="button quiet view-menu" type="button" popovertarget="view-popover">View<span data-icon="chevron-down"></span></button>
     <div class="toolbar-left">
-      <div class="language-pick"><span data-icon="braces" class="language-icon"></span><select id="active-language" aria-label="Active language"></select><span data-icon="chevron-down" class="select-chevron"></span></div>
+      <div class="language-pick"><span data-icon="braces" class="language-icon"></span><select id="active-language" aria-label="Active language" title="Workspace default language"></select><span data-icon="chevron-down" class="select-chevron"></span></div>
     </div>
     <div class="toolbar">
       <button id="assemble" class="button secondary" title="Assemble (Ctrl+Shift+B)"><span data-icon="layers"></span><span class="action-label">Assemble</span></button>
       <button id="run" class="button primary" title="Run or continue (F5)"><span data-icon="play"></span><span id="run-label" class="action-label">Run</span></button>
+      <button id="step-back" class="icon-btn" title="Step back (Shift+F10)" aria-label="Step back"><span data-icon="step-back"></span></button>
       <button id="step" class="button quiet step-button" title="Step into (F10)"><span data-icon="step"></span><span class="action-label">Step</span></button>
       <button id="reset" class="icon-btn" title="Reset execution" aria-label="Reset execution"><span data-icon="reset"></span></button>
+      <select id="run-speed" class="compact speed-select" title="Run speed in source instructions per second" aria-label="Run speed">
+        <option value="max">Max speed</option><option value="60">60 / sec</option><option value="30">30 / sec</option><option value="15">15 / sec</option><option value="5">5 / sec</option><option value="1">1 / sec</option>
+      </select>
       <span class="toolbar-divider"></span>
+      <button id="preferences" class="icon-btn" title="Settings" aria-label="Settings"><span data-icon="settings"></span></button>
       <button id="theme" class="icon-btn" title="Toggle light or dark mode" aria-label="Toggle light or dark mode"><span data-icon="sun"></span></button>
       <button id="help" class="icon-btn help-button" title="Help and shortcuts" aria-label="Help and shortcuts"><span data-icon="help"></span></button>
     </div>
   </header>
 
   <div class="workspace">
-    <aside class="explorer" id="explorer" aria-label="Workspace explorer">
+    <div id="dock-left" class="dock side-dock">
+    <aside class="explorer dock-panel" id="explorer" aria-label="Workspace explorer">
       <div class="pane-head"><h2><span data-icon="files"></span> Explorer</h2><div class="pane-actions">
         <button id="new-file" class="icon-btn" title="New file" aria-label="New file"><span data-icon="file-plus"></span></button>
         <button id="import-file" class="icon-btn" title="Import assembly files" aria-label="Import assembly files"><span data-icon="upload"></span></button>
       </div></div>
       <div id="file-tree" class="file-tree"></div>
+    </aside>
+    <section id="languages-panel" class="languages-panel dock-panel" aria-label="Languages">
       <div class="left-languages">
         <div class="pane-head"><h2><span data-icon="braces"></span> Languages</h2><button id="language-menu" class="icon-btn" title="Language settings" aria-label="Language settings"><span data-icon="settings"></span></button></div>
         <div id="language-list"></div>
         <button id="new-language" class="button new-language"><span data-icon="plus"></span> New language</button>
       </div>
       <div class="explorer-bottom"><button class="small-link" id="workspace-help"><span data-icon="keyboard"></span> Keyboard shortcuts</button></div>
-    </aside>
-
-    <main class="center" id="main-workspace">
+    </section>
+    </div>
+    <div class="edit-column">
+      <div id="dock-top" class="dock horizontal-dock"></div>
+      <main id="main-workspace" class="editor-stage" aria-label="Source editors">
+    <section class="editor-group" id="editor-group">
       <div class="tabs-bar"><div id="file-tabs" class="tabs" role="tablist" aria-label="Open files"></div>
-        <button id="file-actions" class="icon-btn" title="File actions" aria-label="File actions"><span data-icon="more"></span></button>
+        <button id="split-editor" class="icon-btn" title="Split editor" aria-label="Split editor"><span data-icon="split"></span></button>
+        <button id="file-actions" class="icon-btn editor-actions" title="File actions" aria-label="File actions"><span data-icon="more"></span></button>
       </div>
-      <div class="breadcrumb"><div id="breadcrumb-path"></div><button id="download-file" class="icon-btn" title="Download source file" aria-label="Download source file"><span data-icon="download"></span></button></div>
+      <div class="breadcrumb"><div id="breadcrumb-path" class="breadcrumb-path"></div><button id="file-languages" class="icon-btn" title="File languages" aria-label="File languages"><span data-icon="braces"></span></button><button id="download-file" class="icon-btn" title="Download source file" aria-label="Download source file"><span data-icon="download"></span></button></div>
       <div class="editor" id="editor-container">
         <div class="gutter" id="gutter" aria-label="Toggle line breakpoints"><div id="line-numbers"></div></div>
         <div class="code-field">
           <pre id="highlight" class="code-layer" aria-hidden="true"><code id="code-display"></code></pre>
-          <textarea id="code" aria-label="Assembly source editor" autocapitalize="off" autocomplete="off" spellcheck="false" wrap="off"></textarea>
+          <textarea id="code" class="source-input" aria-label="Assembly source editor" autocapitalize="off" autocomplete="off" spellcheck="false" wrap="off"></textarea>
+          <div id="suggestions" class="suggestions" hidden></div>
         </div>
       </div>
-      <section id="bottom" class="bottom" aria-label="Execution output">
+        </section>
+      </main>
+      <div id="dock-bottom" class="dock horizontal-dock">
+      <section id="bottom" class="bottom dock-panel" aria-label="Execution output">
         <div class="panel-tabs" role="tablist" aria-label="Execution output views">
           <button class="panel-tab active" id="console-tab" role="tab" aria-selected="true"><span data-icon="terminal"></span> Console</button>
           <button class="panel-tab" id="listing-tab" role="tab" aria-selected="false"><span data-icon="list"></span> Assembled</button>
@@ -629,17 +729,17 @@ input:not([type=file]), select.field-input { border: 1px solid var(--edge); back
         </div>
         <div id="listing-content" class="listing-content" role="tabpanel" aria-labelledby="listing-tab" hidden></div>
       </section>
-    </main>
-
-    <aside id="inspector" class="inspector" aria-label="Registers and instruction reference">
-      <section class="registers">
+      </div>
+    </div>
+    <div id="dock-right" class="dock side-dock">
+      <section id="registers-panel" class="registers dock-panel" aria-label="Registers">
         <div class="pane-head"><h2><span data-icon="chip"></span> Registers</h2><select id="radix" class="compact" aria-label="Register value format"><option value="hex">HEX</option><option value="dec">DEC</option><option value="bin">BIN</option></select></div>
         <div class="register-filters"><div class="segments"><button id="tracked-regs" class="selected" aria-pressed="true">Affected</button><button id="all-regs" aria-pressed="false">All</button></div><span class="register-note"><i></i> Last write</span></div>
         <div class="register-scroll"><table><thead><tr><th>Register</th><th>No.</th><th>Value</th></tr></thead><tbody id="register-values"></tbody></table></div>
         <div class="last-step" id="last-step" hidden><div><span>Last executed</span><span id="last-step-line"></span></div><code id="last-step-op"></code><small id="last-step-detail"></small></div>
         <div class="register-footer"><span>PC</span><code id="pc-value"></code><span class="register-read" id="reads"></span></div>
       </section>
-      <section class="reference">
+      <section id="instructions-panel" class="reference dock-panel" aria-label="Instruction Set">
         <div class="pane-head"><h2><span data-icon="book"></span> Instruction Set</h2><button id="full-reference" class="icon-btn" aria-label="Open instruction reference" title="Open instruction reference"><span data-icon="expand"></span></button></div>
         <div class="reference-tabs" role="tablist" aria-label="Instruction categories">
           <button class="reference-tab active" id="custom-ref" role="tab" aria-selected="true">Custom <span id="custom-count"></span></button><button class="reference-tab" id="mips-ref" role="tab" aria-selected="false">Base MIPS</button>
@@ -647,18 +747,23 @@ input:not([type=file]), select.field-input { border: 1px solid var(--edge); back
         <div id="instruction-list" class="instruction-list"></div>
         <div class="reference-footer"><button id="new-instruction" class="button outline-green"><span data-icon="plus"></span> New instruction</button></div>
       </section>
-    </aside>
+    </div>
+    <div id="dock-targets" hidden aria-hidden="true">
+      <div data-dock-target="left">Dock left</div><div data-dock-target="top">Dock top</div>
+      <div data-dock-target="right">Dock right</div><div data-dock-target="bottom">Dock bottom</div>
+    </div>
   </div>
 
   <footer class="statusbar">
     <button id="toggle-explorer" title="Toggle Explorer" aria-label="Toggle Explorer"><span data-icon="panel-left"></span><span class="mobile-label">Files</span></button>
     <span id="run-state"><i></i><span>Ready</span></span>
-    <span class="bar-separator"></span><span id="build-status"><span data-icon="check-circle"></span><span>Ready to assemble</span></span>
+    <span class="bar-separator"></span><button id="build-status" type="button"><span data-icon="check-circle"></span><span>Ready to assemble</span></button>
     <div class="status-spacer"></div><span id="cursor-position">Ln 1, Col 1</span><span class="bar-separator"></span><span id="status-language"></span>
     <span class="bar-separator"></span><span id="save-indicator" title="Workspace is autosaved in this browser"><span data-icon="save"></span><span>Autosaved</span></span>
-    <button id="toggle-inspector" title="Toggle Registers and Instruction Set" aria-label="Toggle Registers and Instruction Set"><span data-icon="panel-right"></span><span class="mobile-label">Inspect</span></button>
+    <button id="toggle-inspector" title="Toggle Registers" aria-label="Toggle Registers"><span data-icon="panel-right"></span><span class="mobile-label">Inspect</span></button>
   </footer>
 </div>
+<div id="view-popover" popover aria-label="View options"></div>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="dialog-inner">
     <header class="dialog-head"><div id="dialog-emblem" class="dialog-emblem"></div><h2 id="dialog-title"></h2><button id="close-dialog" class="icon-btn" title="Close dialog" aria-label="Close dialog"><span data-icon="x"></span></button></header>
@@ -794,12 +899,13 @@ const ForgeEngine = (() => {
     for (const rule of value.rules) rules.push(validateRule(rule, rules.map(item => item.name)));
     return {name, separator: value.separator, order: value.order, comment: value.comment, rules};
   }
-  function commentAt(line, marker) {
+  function commentAt(line, marker = '#') {
+    const markers = Array.isArray(marker) ? marker : [marker];
     let quoted = false;
     for (let i = 0; i < line.length; i++) {
       if (quoted && line[i] === '\\') i++;
       else if (line[i] === '"') quoted = !quoted;
-      else if (!quoted && (line[i] === '#' || line.startsWith(marker, i))) return i;
+      else if (!quoted && (line[i] === '#' || markers.some(prefix => line.startsWith(prefix, i)))) return i;
     }
     return line.length;
   }
@@ -815,13 +921,29 @@ const ForgeEngine = (() => {
     const args = definitions[name].args.map((kind, i) => ({rd: '$t' + i, rs: '$t' + i, rt: '$t' + i, sh: '2', i16: '-4', u16: '10', mem: '4($sp)', branch: 'label', jump: 'label'}[kind]));
     return name + (args.length ? ' ' + args.join(', ') : '');
   }
+  function standardOperands(name) {
+    const pseudo = {
+      li: ['rt', 'word'], la: ['rd', 'label'], move: ['rd', 'rs'], nop: [],
+      b: ['branch'], beqz: ['rs', 'branch'], bnez: ['rs', 'branch']
+    };
+    return definitions[name]?.args ?? pseudo[name] ?? [];
+  }
   function assemble(code, language) {
+    const languages = Array.isArray(language) ? language : [language];
+    const languageNames = languages.map(item => item.name).join(', ') || 'MIPS (base)';
+    const markers = [...new Set(languages.map(item => item.comment))];
+    const aliases = new Map();
+    for (const dialect of languages) {
+      for (const rule of dialect.rules) {
+        if (!aliases.has(rule.name)) aliases.set(rule.name, []);
+        aliases.get(rule.name).push({rule, dialect});
+      }
+    }
     const machine = [];
     const groups = [];
     const labels = new Map();
     const data = new Map();
     const patches = [];
-    const aliases = new Map(language.rules.map(rule => [rule.name, rule]));
     let dataPointer = DATA;
     let section = 'text';
     let sequence = 0;
@@ -858,9 +980,9 @@ const ForgeEngine = (() => {
         if (value & 65535) emit('ori', register, register, value & 65535);
       }
     }
-    function custom(rule, operands) {
-      const order = orderFor(rule, language);
-      if (operands.length !== order.length) throw Error('Expected ' + order.length + ' operands. Example: ' + syntax(rule, language));
+    function custom(rule, dialect, operands) {
+      const order = orderFor(rule, dialect);
+      if (operands.length !== order.length) throw Error('Expected ' + order.length + ' operands. Example: ' + syntax(rule, dialect));
       const inputs = Object.fromEntries(order.map((role, i) => {
         const value = role === 'value' ? integer(operands[i]) | 0 : reg(operands[i]);
         if (role !== 'value' && scratch.has(value)) throw Error('$at, $k0 and $k1 are reserved scratch registers for custom instructions.');
@@ -970,7 +1092,7 @@ const ForgeEngine = (() => {
       emit(op, ...args);
     }
     function parseLine(original, i) {
-      const raw = original.slice(0, commentAt(original, language.comment)).trim();
+      const raw = original.slice(0, commentAt(original, markers)).trim();
       if (!raw) return;
       let body = raw;
       const lineLabels = [];
@@ -1030,9 +1152,14 @@ const ForgeEngine = (() => {
         } else throw Error('Unsupported data directive “' + op + '”.');
         return;
       }
-      if (!standard.includes(op) && !aliases.has(op)) throw Error('Unknown instruction “' + op + '” for ' + language.name + '.');
-      source = {line: i + 1, text: body, op, start: machine.length, end: 0, custom: aliases.has(op)};
-      if (source.custom) custom(aliases.get(op), split(tail, language.separator));
+      const matches = aliases.get(op) ?? [];
+      if (matches.length > 1) {
+        throw Error('“' + op + '” is defined by ' + matches.map(({dialect}) => dialect.name).join(', ') + '. Disable one of these languages in File languages or rename the instruction.');
+      }
+      if (!standard.includes(op) && !matches.length) throw Error('Unknown instruction “' + op + '” for ' + languageNames + '.');
+      const alias = matches[0];
+      source = {line: i + 1, text: body, op, start: machine.length, end: 0, custom: Boolean(alias), operation: alias?.rule.operation};
+      if (alias) custom(alias.rule, alias.dialect, split(tail, alias.dialect.separator));
       else regular(op, split(tail));
       source.end = machine.length;
       groups.push(source);
@@ -1085,13 +1212,13 @@ const ForgeEngine = (() => {
     const main = labels.get('main');
     const entry = main?.segment === 'text' && main.address < textPosition() ? (main.address - TEXT) / 4 : 0;
     errors = errors.filter((error, i) => errors.findIndex(prev => prev.line === error.line && prev.text === error.text) === i).sort((a, b) => a.line - b.line);
-    return {errors, machine, groups, data, labels, entry, custom: aliases};
+    return {errors, machine, groups, data, labels, entry};
   }
   function reset(program) {
     const registers = new Int32Array(32);
     registers[28] = 0x10008000;
     registers[29] = 0x7fffeffc;
-    return {program, registers, hi: 0, lo: 0, pc: program?.entry ?? 0, mem: new Map(program?.data), touched: new Set(), last: new Map(), reads: new Set(), steps: 0, halted: false, output: ''};
+    return {program, registers, hi: 0, lo: 0, pc: program?.entry ?? 0, mem: new Map(program?.data), touched: new Set(), last: new Map(), reads: new Set(), steps: 0, halted: false, output: '', history: [], replay: []};
   }
   class InputNeeded extends Error {
     constructor(service) { super('Program is waiting for input.'); this.service = service; }
@@ -1132,7 +1259,11 @@ const ForgeEngine = (() => {
     }
     function write(size) {
       const start = address(size), value = get(a);
-      for (let i = 0; i < size; i++) state.mem.set(start + i, value >>> (8 * i) & 255);
+      for (let i = 0; i < size; i++) {
+        const at = start + i;
+        if (!effects.memory.has(at)) effects.memory.set(at, state.mem.get(at));
+        state.mem.set(at, value >>> (8 * i) & 255);
+      }
     }
     let next = state.pc + 1;
     switch (item.op) {
@@ -1204,9 +1335,8 @@ const ForgeEngine = (() => {
       case 'jal': jump(a); set(31, item.address + 4); break;
       case 'jr': jump(get(a)); break;
       case 'break': {
-        const operation = item.source.custom ? item.source.op : '';
-        const rule = operation && state.program.custom?.get(operation);
-        throw Error(rule?.operation === 'power' ? 'The exponent must be nonnegative.' : rule ? 'Division by zero.' : 'The program executed break.');
+        const operation = item.source.operation;
+        throw Error(operation === 'power' ? 'The exponent must be nonnegative.' : operation ? 'Division by zero.' : 'The program executed break.');
       }
       case 'syscall': {
         function print(value) {
@@ -1229,7 +1359,9 @@ const ForgeEngine = (() => {
           print(new TextDecoder().decode(Uint8Array.from(bytes)));
         } else if (service === 5 || service === 12) {
           if (!input.length) throw new InputNeeded(service);
-          set(2, input.shift());
+          const value = input.shift();
+          effects.input.push(value);
+          set(2, value);
         } else if (service === 10 || service === 17) {
           state.exit = service === 17 ? get(4) : 0;
           state.halted = true;
@@ -1247,16 +1379,23 @@ const ForgeEngine = (() => {
     const machine = state.program.machine;
     const group = machine[state.pc]?.source;
     if (state.halted || !group) { state.halted = true; return; }
-    const effects = {writes: new Map(), reads: new Set()};
+    const effects = {writes: new Map(), reads: new Set(), memory: new Map(), input: []};
+    const before = {
+      pc: state.pc, steps: state.steps, halted: state.halted, exit: state.exit,
+      previous: state.previous, last: state.last, reads: state.reads, outputLength: state.output.length
+    };
     function record() {
+      const newlyTouched = [...effects.writes.keys()].filter(key => !state.touched.has(key));
+      state.history.push({before, effects, newlyTouched});
+      if (state.history.length > 2000) state.history.splice(0, 250);
       state.reads = effects.reads;
       state.last = effects.writes;
-      for (const key of effects.writes.keys()) state.touched.add(key);
+      for (const key of newlyTouched) state.touched.add(key);
       state.previous = group;
     }
     try {
       do {
-        cycle(state, machine[state.pc], effects, input);
+        cycle(state, machine[state.pc], effects, input.length ? input : state.replay);
         // A transfer to the start of a source instruction ends its debugger step, even for a self-branch.
       } while (!state.halted && machine[state.pc]?.source === group && (state.pc !== group.start || group.custom));
     } catch (error) {
@@ -1267,9 +1406,27 @@ const ForgeEngine = (() => {
     record();
     if (state.pc === machine.length) state.halted = true;
   }
+  function stepBack(state) {
+    const entry = state.history.pop();
+    if (!entry) return false;
+    const {before: {outputLength, ...previous}, effects, newlyTouched} = entry;
+    for (const [key, value] of effects.writes) {
+      if (typeof key === 'number') state.registers[key] = value;
+      else state[key] = value;
+    }
+    for (const [address, value] of effects.memory) {
+      if (value === undefined) state.mem.delete(address);
+      else state.mem.set(address, value);
+    }
+    for (const key of newlyTouched) state.touched.delete(key);
+    state.replay.unshift(...effects.input);
+    state.output = state.output.slice(0, outputLength);
+    Object.assign(state, previous);
+    return true;
+  }
   function exported(program) {
     const targetNames = new Map();
-    const lines = ['# Assembled by MIPS Forge. Run with delayed branching disabled.'];
+    const lines = ['# Assembled by MIPS Maker. Run with delayed branching disabled.'];
     const named = new Map();
     for (const [name, symbol] of program.labels) {
       if (symbol.segment === 'text' && !name.startsWith('@')) {
@@ -1325,7 +1482,7 @@ const ForgeEngine = (() => {
     for (const name of named.get(TEXT + program.machine.length * 4) ?? []) lines.push(name + ':');
     return lines.join('\n') + '\n';
   }
-  return {TEXT, DATA, names, operations, standard, standardSyntax, descriptions: {...descriptions, ...pseudos}, validateLanguage, validateRule, rolesFor, orderFor, syntax, separators, commentAt, integer, hex, assemble, reset, step, InputNeeded, exported};
+  return {TEXT, DATA, names, operations, standard, standardSyntax, standardOperands, descriptions: {...descriptions, ...pseudos}, validateLanguage, validateRule, rolesFor, orderFor, syntax, separators, commentAt, integer, hex, assemble, reset, step, stepBack, InputNeeded, exported};
 })();
 
 </script>
@@ -1345,6 +1502,9 @@ const ForgeEngine = (() => {
     layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/>',
     play: '<path d="m7 4 13 8-13 8Z"/>',
     step: '<path d="m4 6 9 6-9 6Zm13 0v12"/>',
+    'step-back': '<path d="m20 6-9 6 9 6ZM7 6v12"/>',
+    split: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>',
+    grip: '<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
     reset: '<path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V5m0 7h7"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/>',
@@ -1414,11 +1574,21 @@ const ForgeEngine = (() => {
     'examples/loop.asm': ['# Sum 5 + 4 + 3 + 2 + 1','    li $t0, 5','    li $a0, 0','loop:','    addu $a0, $a0, $t0','    addiu $t0, $t0, -1','    bgtz $t0, loop','    li $v0, 1','    syscall',''].join('\n'),
     'examples/memory.asm': ['.data','message: .asciiz "Hello from MIPS Forge!\\n"','.text','main:','    la $a0, message','    li $v0, 4','    syscall','    li $v0, 10','    syscall',''].join('\n')
   };
+  const panelNames = {explorer: 'Explorer', 'languages-panel': 'Languages', bottom: 'Console', 'registers-panel': 'Registers', 'instructions-panel': 'Instruction Set'};
+  const sides = ['left', 'top', 'right', 'bottom'];
+  const panelDefaults = {explorer:'left', 'languages-panel':'left', bottom:'bottom', 'registers-panel':'right', 'instructions-panel':'right'};
+  const defaultLayout = () => ({
+    order: {left:['explorer','languages-panel'], top:[], right:['registers-panel','instructions-panel'], bottom:['bottom']},
+    hidden: [], size: {left:214, right:322, top:185, bottom:200}, weights: {}
+  });
+  const defaultPrefs = () => ({showName: true, guides: false, hints: true, speed: 'max'});
   const initial = () => ({
     languages: [{...BASE, id: 'forge', name: 'Forge Assembly', rules: demoRules}],
     language: 'forge',
     files: [{name: 'main.asm', code: demo, points: [11]}, ...Object.entries(examples).map(([name, code]) => ({name, code, points: []}))],
-    file: 'main.asm', tabs: ['main.asm', 'arithmetic.asm'], folders: ['examples'], rootOpen: true, theme: 'dark'
+    groups: [{file: 'main.asm', tabs: ['main.asm', 'arithmetic.asm']}, {file: 'arithmetic.asm', tabs: ['arithmetic.asm']}],
+    activeGroup: 0, split: 'off', splitRatio: 0.5, layout: defaultLayout(), prefs: defaultPrefs(),
+    folders: ['examples'], rootOpen: true, theme: 'dark'
   });
   const key = 'mips-forge-workspace-v1';
   let restored = false;
@@ -1432,11 +1602,48 @@ const ForgeEngine = (() => {
       if (!files.length) return;
       const languages = value.languages.map(item => ({...E.validateLanguage(item), id: String(item.id)})).filter(item => item.id !== BASE.id);
       const byName = new Set(files.map(file => file.name));
-      const file = byName.has(value.file) ? value.file : files[0].name;
-      const tabs = Array.isArray(value.tabs) ? [...new Set(value.tabs.filter(name => byName.has(name)))] : [];
-      if (!tabs.includes(file)) tabs.push(file);
+      const validIds = new Set(languages.map(item => item.id));
+      for (const file of files) {
+        const stored = value.files.find(item => item.name === file.name);
+        if (Array.isArray(stored.languages)) file.languages = [...new Set(stored.languages.filter(id => validIds.has(id)))];
+      }
+      function group(stored, defaultFile) {
+        const file = byName.has(stored?.file) ? stored.file : defaultFile;
+        const tabs = Array.isArray(stored?.tabs) ? [...new Set(stored.tabs.filter(name => byName.has(name)))] : [];
+        if (!tabs.includes(file)) tabs.push(file);
+        return {file, tabs};
+      }
+      const first = group(value.groups?.[0] ?? value, files[0].name);
+      const second = group(value.groups?.[1], files.find(x => x.name !== first.file)?.name ?? first.file);
+      const split = ['right', 'below'].includes(value.split) ? value.split : 'off';
+      const layout = defaultLayout();
+      const found = new Set();
+      for (const side of sides) {
+        if (Array.isArray(value.layout?.order?.[side])) {
+          layout.order[side] = value.layout.order[side].filter(id => {
+            if (!Object.hasOwn(panelNames, id) || found.has(id)) return false;
+            found.add(id);
+            return true;
+          });
+        } else layout.order[side] = [];
+        const size = value.layout?.size?.[side];
+        if (Number.isFinite(size)) layout.size[side] = Math.max(116, Math.min(1800, size));
+      }
+      for (const [id, side] of Object.entries(panelDefaults)) {
+        if (!found.has(id)) layout.order[side].push(id);
+        const weight = value.layout?.weights?.[id];
+        if (Number.isFinite(weight) && weight > 0) layout.weights[id] = Math.min(100, weight);
+      }
+      if (Array.isArray(value.layout?.hidden)) layout.hidden = value.layout.hidden.filter(id => Object.hasOwn(panelNames, id));
+      const prefs = defaultPrefs();
+      prefs.showName = value.prefs?.showName !== false;
+      prefs.guides = value.prefs?.guides === true;
+      prefs.hints = value.prefs?.hints !== false;
+      if (['1','5','15','30','60'].includes(value.prefs?.speed)) prefs.speed = value.prefs.speed;
       model = {
-        files, languages, file, tabs,
+        files, languages, groups: [first, second], split, layout, prefs,
+        activeGroup: split !== 'off' && value.activeGroup === 1 ? 1 : 0,
+        splitRatio: Number.isFinite(value.splitRatio) ? Math.min(0.86, Math.max(0.14, value.splitRatio)) : 0.5,
         folders: Array.isArray(value.folders) ? value.folders.filter(x => typeof x === 'string') : ['examples'],
         rootOpen: value.rootOpen !== false,
         language: languages.some(x => x.id === value.language) ? value.language : BASE.id,
@@ -1452,14 +1659,29 @@ const ForgeEngine = (() => {
   const view = {
     program: null, vm: E.reset(null), logs: [], outputStart: 0, errors: new Set(),
     running: false, waiting: null, resume: false, timed: 0, skipPoint: null,
-    phase: 'Ready', build: 'Ready to assemble', problem: false, bottom: 'console',
+    source: null, phase: 'Ready', build: 'Ready to assemble', problem: false, bottom: 'console',
     registers: 'tracked', reference: 'custom', format: 'hex',
     collapsed: false, saveTimer: null, toastTimer: null
   };
-  const code = $('code');
   const dialog = $('dialog');
-  const file = () => model.files.find(item => item.name === model.file);
+  const stage = $('main-workspace');
+  const firstEditor = $('editor-group');
+  const secondEditor = firstEditor.cloneNode(true);
+  for (const node of [secondEditor, ...secondEditor.querySelectorAll('[id]')]) node.id += '-2';
+  secondEditor.querySelector('textarea').setAttribute('aria-label', 'Second assembly source editor');
+  secondEditor.querySelector('[role="tablist"]').setAttribute('aria-label', 'Open files in second editor');
+  firstEditor.setAttribute('aria-label', 'First editor');
+  secondEditor.setAttribute('aria-label', 'Second editor');
+  stage.append(secondEditor);
+  const get = (id, index = model.activeGroup) => $(index ? id + '-2' : id);
+  const editorGroup = (index = model.activeGroup) => model.groups[index];
+  const byPath = path => model.files.find(item => item.name === path);
+  const file = (index = model.activeGroup) => byPath(editorGroup(index).file);
   const language = () => [BASE, ...model.languages].find(item => item.id === model.language) || BASE;
+  const enabledLanguages = item => item?.languages ? model.languages.filter(lang => item.languages.includes(lang.id)) : [language()];
+  const markersFor = item => enabledLanguages(item).map(lang => lang.comment);
+  const languageLabel = item => enabledLanguages(item).map(lang => lang.name).join(', ') || BASE.name;
+  let code = get('code');
   const baseName = name => name.split('/').at(-1);
   const newId = () => 'language-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2));
   function saveNow() {
@@ -1508,7 +1730,7 @@ const ForgeEngine = (() => {
       parent.files.push(item.name);
     }
     function children(folder, prefix, depth) {
-      const files = folder.files.map(name => '<button type="button" data-file="' + esc(name) + '" class="tree-row ' + (name === model.file ? 'selected' : '') + '" style="--depth:' + (depth + 1) + '" title="' + esc(name) + '">' + '<span class="file-icon">' + icon('file') + '</span><span class="tree-label">' + esc(baseName(name)) + '</span></button>').join('');
+      const files = folder.files.map(name => '<button type="button" data-file="' + esc(name) + '" class="tree-row ' + (name === editorGroup().file ? 'selected' : '') + '" style="--depth:' + (depth + 1) + '" title="' + esc(name) + '">' + '<span class="file-icon">' + icon('file') + '</span><span class="tree-label">' + esc(baseName(name)) + '</span></button>').join('');
       const folders = [...folder.children.entries()].map(([name, value]) => {
         const path = prefix + name;
         const open = model.folders.includes(path);
@@ -1517,42 +1739,72 @@ const ForgeEngine = (() => {
       return files + folders;
     }
     $('file-tree').innerHTML = '<button class="tree-row root" data-folder="" type="button" aria-expanded="' + model.rootOpen + '">' + symbol(model.rootOpen ? 'chevron-down' : 'chevron-right') + '<span class="folder-icon">' + icon(model.rootOpen ? 'folder-open' : 'folder') + '</span><span class="tree-label">playground</span></button>' + (model.rootOpen ? children(root, '', 1) : '');
-    $('file-tabs').innerHTML = model.tabs.map(name => '<div class="file-tab ' + (name === model.file ? 'active' : '') + '"><button type="button" role="tab" aria-selected="' + (name === model.file) + '" data-file="' + esc(name) + '" title="' + esc(name) + '"><span class="file-icon">' + icon('file') + '</span><span>' + esc(baseName(name)) + '</span></button>' + iconButton('x', 'Close ' + name + ' tab', 'data-close-tab="' + esc(name) + '"' + (model.tabs.length === 1 ? ' disabled' : '')) + '</div>').join('');
-    const parts = ['playground', ...model.file.split('/')];
-    $('breadcrumb-path').innerHTML = parts.map((part, i) => (i ? symbol('chevron-right') : '') + '<span>' + esc(part) + '</span>').join('');
-    $('download-file').disabled = !file();
+    for (let i = 0; i < model.groups.length; i++) {
+      const group = editorGroup(i);
+      get('editor-group', i).classList.toggle('active-group', i === model.activeGroup);
+      get('file-tabs', i).innerHTML = group.tabs.map(name => '<div class="file-tab ' + (name === group.file ? 'active' : '') + '"><button type="button" role="tab" aria-selected="' + (name === group.file) + '" data-file="' + esc(name) + '" title="' + esc(name) + '"><span class="file-icon">' + icon('file') + '</span><span>' + esc(baseName(name)) + '</span></button>' + iconButton('x', 'Close ' + name + ' tab', 'data-close-tab="' + esc(name) + '"' + (group.tabs.length === 1 ? ' disabled' : '')) + '</div>').join('');
+      const parts = ['playground', ...group.file.split('/')];
+      get('breadcrumb-path', i).innerHTML = parts.map((part, index) => (index ? symbol('chevron-right') : '') + '<span>' + esc(part) + '</span>').join('');
+      const langControl = get('file-languages', i);
+      langControl.title = 'File languages · ' + languageLabel(file(i));
+      langControl.classList.toggle('overridden', Array.isArray(file(i).languages));
+      get('split-editor', i).title = model.split === 'off' ? 'Split editor' : 'Close split';
+      get('split-editor', i).setAttribute('aria-label', get('split-editor', i).title);
+      get('split-editor', i).innerHTML = icon(model.split === 'off' ? 'split' : 'x');
+    }
+    renderActiveLanguage();
+  }
+  function renderActiveLanguage() {
+    $('status-language').textContent = languageLabel(file());
+    $('status-language').title = 'Languages in ' + baseName(file().name) + ': ' + languageLabel(file());
   }
   function renderLanguages() {
     const all = [...model.languages, BASE];
     $('active-language').innerHTML = all.map(item => '<option value="' + esc(item.id) + '">' + esc(item.name) + '</option>').join('');
     $('active-language').value = model.language;
     $('language-list').innerHTML = all.map(item => '<div class="language-row ' + (item.id === model.language ? 'active' : '') + '"><button type="button" data-language="' + esc(item.id) + '" aria-pressed="' + (item.id === model.language) + '">' + symbol(item.id === BASE.id ? 'chip' : 'braces') + '<span class="tree-label">' + esc(item.name) + '</span></button>' + (item.id === BASE.id ? '' : iconButton('settings', 'Settings for ' + item.name, 'data-settings="' + esc(item.id) + '"')) + '</div>').join('');
-    $('status-language').textContent = language().name;
+    renderActiveLanguage();
   }
   function renderCursor() {
     const pos = code.selectionDirection === 'backward' ? code.selectionStart : code.selectionEnd;
     const lines = code.value.slice(0, pos).split('\n');
     $('cursor-position').textContent = 'Ln ' + lines.length + ', Col ' + (lines.at(-1).length + 1);
   }
-  function syncScroll() {
-    $('highlight').scrollTop = code.scrollTop;
-    $('highlight').scrollLeft = code.scrollLeft;
-    $('line-numbers').style.transform = 'translateY(' + -code.scrollTop + 'px)';
+  function syncScroll(index = model.activeGroup) {
+    const source = get('code', index);
+    get('highlight', index).scrollTop = source.scrollTop;
+    get('highlight', index).scrollLeft = source.scrollLeft;
+    get('line-numbers', index).style.transform = 'translateY(' + -source.scrollTop + 'px)';
   }
-  function renderEditor() {
-    const active = view.program?.machine[view.vm.pc]?.source.line;
+  function loadEditor(index) {
+    const source = get('code', index);
+    source.value = file(index).code;
+    source.scrollTop = 0;
+    source.scrollLeft = 0;
+    source.setSelectionRange(0, 0);
+  }
+  function renderEditors() {
+    renderEditor(0);
+    if (model.split !== 'off') renderEditor(1);
+    renderCursor();
+  }
+  function renderEditor(index) {
+    const item = file(index);
+    const source = get('code', index);
+    const active = view.source === item.name ? view.program?.machine[view.vm.pc]?.source.line : null;
     const marked = view.running || view.phase === 'Paused' || view.phase === 'Waiting for input' || view.phase === 'Runtime error' ? active : null;
-    const breakpoints = new Set(file().points);
-    const aliases = new Set(language().rules.map(rule => rule.name));
+    const breakpoints = new Set(item.points);
+    const aliases = new Set(enabledLanguages(item).flatMap(lang => lang.rules.map(rule => rule.name)));
+    const markers = markersFor(item);
     const display = [], numbers = [];
     const tokenPattern = /"(?:\\.|[^"\\])*"|\$[A-Za-z_0-9]+|[+-]?(?:0[xX][\da-fA-F]+|0[bB][01]+|\d+)|[A-Za-z_.][\w.]*:?/g;
-    for (const [index, line] of code.value.split('\n').entries()) {
+    for (const [index, line] of source.value.split('\n').entries()) {
       const n = index + 1;
-      const bad = view.errors.has(n);
+      const bad = view.source === item.name && view.errors.has(n);
       const hasPoint = breakpoints.has(n);
       const classes = (n === marked ? ' running' : '') + (bad ? ' failed' : '');
       numbers.push('<button type="button" class="gutter-line' + classes + (hasPoint ? ' breakpoint' : '') + '" tabindex="-1" aria-label="' + (hasPoint ? 'Remove' : 'Set') + ' breakpoint on line ' + n + '" data-line="' + n + '" title="' + (hasPoint ? 'Remove' : 'Set') + ' breakpoint on line ' + n + '"><span class="mark"></span><span>' + n + '</span></button>');
-      const commentIndex = E.commentAt(line, language().comment);
+      const commentIndex = E.commentAt(line, markers);
       const body = line.slice(0, commentIndex);
       let current = 0;
       let opSeen = false;
@@ -1572,26 +1824,37 @@ const ForgeEngine = (() => {
       }
       const comment = line.slice(commentIndex);
       html += esc(body.slice(current)) + (comment ? '<span class="tok-comment">' + esc(comment) + '</span>' : '');
-      display.push('<span class="code-line' + classes + '">' + (html || ' ') + '</span>');
+      const indentation = model.prefs.guides ? indentColumns(line.match(/^[\t ]*/)[0]) : 0;
+      display.push('<span class="code-line' + classes + '"' + (indentation >= 4 ? ' style="--indent:' + indentation + 'ch"' : '') + '>' + (html || ' ') + '</span>');
     }
-    $('line-numbers').innerHTML = numbers.join('');
-    $('code-display').innerHTML = display.join('');
-    syncScroll();
-    renderCursor();
+    get('line-numbers', index).innerHTML = numbers.join('');
+    get('code-display', index).innerHTML = display.join('');
+    syncScroll(index);
   }
-  function focusLine(line, focus = false) {
-    if (!line) return;
-    const lines = code.value.split('\n');
+  function indentColumns(text) {
+    let width = 0;
+    for (const char of text) width += char === '\t' ? 4 - width % 4 : 1;
+    return width;
+  }
+  function focusLine(line, focus = false, path = view.source ?? file().name) {
+    if (!line || !byPath(path)) return;
+    const index = file().name === path ? model.activeGroup : model.split !== 'off' ? model.groups.findIndex(group => group.file === path) : -1;
+    if (index < 0 && !focus) return;
+    if (index < 0) setFile(path);
+    else if (focus) activateGroup(index);
+    const editorIndex = index < 0 ? model.activeGroup : index;
+    const source = get('code', editorIndex);
+    const lines = source.value.split('\n');
     const start = lines.slice(0, line - 1).reduce((count, text) => count + text.length + 1, 0);
-    const height = parseFloat(getComputedStyle(code).lineHeight);
+    const height = parseFloat(getComputedStyle(source).lineHeight);
     const top = (line - 1) * height;
-    if (top < code.scrollTop + height || top > code.scrollTop + code.clientHeight - height * 2) code.scrollTop = Math.max(0, top - height * 3);
+    if (top < source.scrollTop + height || top > source.scrollTop + source.clientHeight - height * 2) source.scrollTop = Math.max(0, top - height * 3);
     if (focus) {
-      code.focus({preventScroll: true});
-      code.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
+      source.focus({preventScroll: true});
+      source.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
       renderCursor();
     }
-    syncScroll();
+    syncScroll(editorIndex);
   }
   function regLabel(index) { return E.names[index] ?? String(index).toUpperCase(); }
   function renderRegs() {
@@ -1660,10 +1923,12 @@ const ForgeEngine = (() => {
     $('build-status').classList.toggle('problem', view.problem);
     $('build-status').firstElementChild.innerHTML = icon(view.problem ? 'alert' : 'check-circle');
     $('build-status').lastElementChild.textContent = view.build;
+    $('build-status').title = view.source ? view.build + ' · ' + view.source + ' · Show console' : view.build + ' · Show console';
     $('run').firstElementChild.innerHTML = icon(view.running ? 'stop' : 'play');
     $('run-label').textContent = view.running ? 'Stop' : 'Run';
     $('run').setAttribute('aria-label', view.running ? 'Stop program' : 'Run program');
     $('step').disabled = view.running || Boolean(view.waiting);
+    $('step-back').disabled = view.running || !view.vm.history.length;
     $('run').disabled = Boolean(view.waiting);
     $('program-input').hidden = !view.waiting;
     if (view.waiting) $('program-input-label').textContent = view.waiting === 5 ? 'Enter an integer' : 'Enter one character';
@@ -1705,7 +1970,7 @@ const ForgeEngine = (() => {
   }
   function showExecution() {
     renderPhase();
-    renderEditor();
+    renderEditors();
     renderRegs();
     renderConsole();
     $('export-assembly').disabled = !view.program;
@@ -1726,6 +1991,7 @@ const ForgeEngine = (() => {
   function invalidate() {
     if (view.program || view.problem || view.running || view.waiting) {
       view.program = null;
+      view.source = null;
       freshState();
       view.phase = 'Ready';
       view.build = 'Ready to assemble';
@@ -1735,30 +2001,57 @@ const ForgeEngine = (() => {
       showExecution();
     }
   }
-  function setFile(name, line = null) {
-    if (!model.files.some(item => item.name === name)) return;
-    if (model.file !== name) {
-      model.file = name;
-      code.value = file().code;
-      code.scrollTop = 0;
-      code.scrollLeft = 0;
-      code.setSelectionRange(0, 0);
-      invalidate();
-    }
-    if (!model.tabs.includes(name)) model.tabs.push(name);
-    renderFiles();
-    renderEditor();
+  function activateGroup(index, render = true) {
+    if (index === model.activeGroup || (index === 1 && model.split === 'off')) return;
+    hideCompletion();
+    model.activeGroup = index;
+    code = get('code', index);
+    if (render) renderFiles();
+    renderCursor();
     save();
-    if (line) focusLine(line, true);
+  }
+  function setFile(name, index = model.activeGroup) {
+    if (!byPath(name)) return;
+    activateGroup(index, false);
+    hideCompletion();
+    const group = editorGroup(index);
+    if (group.file !== name) {
+      group.file = name;
+      loadEditor(index);
+    }
+    if (!group.tabs.includes(name)) group.tabs.push(name);
+    renderFiles();
+    renderEditors();
+    save();
+  }
+  function setSplit(mode, keep = model.activeGroup) {
+    if (mode === model.split) return;
+    if (mode === 'off' && keep === 1) {
+      model.groups.reverse();
+      loadEditor(0);
+      loadEditor(1);
+    }
+    model.split = mode;
+    if (mode === 'off') activateGroup(0, false);
+    renderLayout();
+    renderFiles();
+    renderEditors();
+    save();
   }
   function setLanguage(id) {
     if (id === model.language) return;
     model.language = id;
-    invalidate();
+    if (!byPath(view.source)?.languages) invalidate();
+    hideCompletion();
     renderLanguages();
-    renderEditor();
+    renderFiles();
+    renderEditors();
     renderReference();
     save();
+  }
+  function invalidateLanguage(id) {
+    if (enabledLanguages(byPath(view.source)).some(lang => lang.id === id)) invalidate();
+    hideCompletion();
   }
   function onEdit() {
     const previous = file().code.split('\n'), next = code.value.split('\n');
@@ -1773,13 +2066,26 @@ const ForgeEngine = (() => {
         return point <= next.length - suffix ? [point] : [];
       }))];
     }
-    file().code = code.value;
-    invalidate();
-    renderEditor();
+    const edited = file();
+    edited.code = code.value;
+    const other = 1 - model.activeGroup;
+    if (file(other) === edited) {
+      const target = get('code', other);
+      const {selectionStart, selectionEnd, scrollTop, scrollLeft} = target;
+      target.value = edited.code;
+      target.setSelectionRange(selectionStart, selectionEnd);
+      target.scrollTop = scrollTop;
+      target.scrollLeft = scrollLeft;
+    }
+    if (view.source === edited.name) invalidate();
+    renderEditors();
     save();
   }
   function assemble(sample = false) {
-    const result = E.assemble(file().code, language());
+    hideCompletion();
+    const item = file();
+    const result = E.assemble(item.code, enabledLanguages(item));
+    view.source = item.name;
     view.program = result.errors.length ? null : result;
     freshState();
     view.logs = [];
@@ -1796,7 +2102,7 @@ const ForgeEngine = (() => {
     } else {
       view.phase = 'Assembled';
       view.build = result.machine.length + ' machine words';
-      log('success', 'Assembled ' + baseName(model.file) + ' using ' + language().name + '.');
+      log('success', 'Assembled ' + baseName(item.name) + ' using ' + languageLabel(item) + '.');
       log('info', result.groups.length + ' source instructions  →  ' + result.machine.length + ' MIPS32 words.');
     }
     if (sample && view.program) {
@@ -1830,6 +2136,7 @@ const ForgeEngine = (() => {
       view.phase = 'Waiting for input';
       panel('console');
       setCollapsed(false);
+      revealPanel('bottom');
       queueMicrotask(() => $('syscall-value').focus());
     } else {
       view.phase = 'Runtime error';
@@ -1840,13 +2147,13 @@ const ForgeEngine = (() => {
       setCollapsed(false);
     }
   }
-  function prepareExecution() {
-    if (!view.program && !assemble()) return false;
+  function prepareExecution(useCurrent = false) {
+    if ((!view.program || !useCurrent && view.source !== file().name) && !assemble()) return false;
     if (view.vm.halted || view.phase === 'Runtime error') resetExecution();
     return true;
   }
   function oneStep(input = []) {
-    if (!prepareExecution()) return;
+    if (!prepareExecution(input.length > 0)) return;
     try {
       E.step(view.vm, input);
       view.skipPoint = null;
@@ -1856,11 +2163,26 @@ const ForgeEngine = (() => {
     showExecution();
     if (!view.waiting) focusLine(view.program.machine[view.vm.pc]?.source.line);
   }
+  function stepBack() {
+    if (view.running || !E.stepBack(view.vm)) return;
+    view.waiting = null;
+    view.resume = false;
+    view.skipPoint = null;
+    view.errors.clear();
+    view.outputStart = Math.min(view.outputStart, view.vm.output.length);
+    view.phase = 'Paused';
+    const line = view.program.machine[view.vm.pc]?.source.line;
+    log('pause', 'Stepped back' + (line ? ' to line ' + line : '') + '.', line);
+    showExecution();
+    focusLine(line);
+  }
   function batch() {
     if (!view.running) return;
+    const speed = model.prefs.speed;
     try {
-      const points = new Set(file().points);
-      for (let i = 0; i < 360 && !view.vm.halted; i++) {
+      const points = new Set(byPath(view.source).points);
+      const limit = speed === 'max' ? 360 : 1;
+      for (let i = 0; i < limit && !view.vm.halted; i++) {
         if (view.vm.steps >= 200000) {
           stop();
           view.phase = 'Paused';
@@ -1881,14 +2203,20 @@ const ForgeEngine = (() => {
       if (view.vm.halted) finish();
     } catch (error) { runError(error, true); }
     if (view.running) {
-      if (view.vm.steps % 1800 === 0) { renderRegs(); renderConsole(); }
-      view.timed = setTimeout(batch, 10);
+      if (speed !== 'max') {
+        showExecution();
+        focusLine(view.program.machine[view.vm.pc]?.source.line);
+      } else if (view.vm.steps % 1800 === 0) {
+        renderRegs();
+        renderConsole();
+      }
+      view.timed = setTimeout(batch, speed === 'max' ? 10 : 1000 / Number(speed));
     } else {
       showExecution();
       if (!view.waiting) focusLine(view.program.machine[view.vm.pc]?.source.line);
     }
   }
-  function run() {
+  function run(useCurrent = false) {
     if (view.running) {
       stop();
       view.phase = 'Paused';
@@ -1896,7 +2224,7 @@ const ForgeEngine = (() => {
       showExecution();
       return;
     }
-    if (view.waiting || !prepareExecution()) return;
+    if (view.waiting || !prepareExecution(useCurrent === true)) return;
     view.running = true;
     view.phase = 'Running';
     renderPhase();
@@ -1908,6 +2236,7 @@ const ForgeEngine = (() => {
     $('collapse-console').setAttribute('aria-expanded', !collapsed);
     $('collapse-console').title = collapsed ? 'Expand output' : 'Collapse output';
     $('collapse-console').setAttribute('aria-label', $('collapse-console').title);
+    renderLayout();
   }
   function showDialog(title, emblem, content) {
     $('dialog-title').textContent = title;
@@ -1934,9 +2263,12 @@ const ForgeEngine = (() => {
   }
   function fileDialog(rename = false) {
     const original = file().name;
-    showDialog(rename ? 'File actions' : 'New file', 'file', '<form id="file-form" novalidate><div class="form-grid"><label class="field full">File path<input name="path" autocomplete="off" maxlength="120" value="' + (rename ? esc(original) : '') + '" placeholder="examples/new.asm" required><small>Use slashes to create folders in the explorer.</small></label></div>' + formError + '<div class="dialog-actions">' + (rename ? action('Delete file', 'danger', 'type="button" id="delete-file"') : '') + spacer + cancel() + action(rename ? 'Rename' : 'Create file', 'primary', 'type="submit"') + '</div></form>');
+    showDialog(rename ? 'File actions' : 'New file', 'file', '<form id="file-form" novalidate><div class="form-grid"><label class="field full">File path<input name="path" autocomplete="off" maxlength="120" value="' + (rename ? esc(original) : '') + '" placeholder="examples/new.asm" required><small>Use slashes to create folders in the explorer.</small></label>' + (rename ? '' : languageFields(null)) + '</div>' + formError + '<div class="dialog-actions">' + (rename ? action('Delete file', 'danger', 'type="button" id="delete-file"') + action('File languages', 'secondary', 'type="button" id="open-file-languages"') : '') + spacer + cancel() + action(rename ? 'Rename' : 'Create file', 'primary', 'type="submit"') + '</div></form>');
     const form = $('file-form');
-    if (rename) form.elements.path.select();
+    if (rename) {
+      form.elements.path.select();
+      $('open-file-languages').onclick = () => fileLanguageDialog(file());
+    } else wireLanguageFields(form);
     form.onsubmit = event => {
       event.preventDefault();
       try {
@@ -1946,11 +2278,14 @@ const ForgeEngine = (() => {
         openAncestors(name);
         if (rename) {
           file().name = name;
-          model.file = name;
-          model.tabs = model.tabs.map(tab => tab === original ? name : tab);
+          for (const group of model.groups) {
+            if (group.file === original) group.file = name;
+            group.tabs = group.tabs.map(tab => tab === original ? name : tab);
+          }
+          if (view.source === original) view.source = name;
           renderFiles();
         } else {
-          model.files.push({name, code: '', points: []});
+          model.files.push({name, code: '', points: [], languages: readLanguageFields(form)});
           setFile(name);
         }
         save();
@@ -1959,16 +2294,50 @@ const ForgeEngine = (() => {
       } catch (error) { errorBox(form, error.message); }
     };
     if (rename) $('delete-file').onclick = () => confirmDialog('Delete ' + baseName(original) + '?', 'This removes the file and its breakpoints from your workspace.', 'Delete file', () => {
+      if (view.source === original) invalidate();
       model.files = model.files.filter(item => item.name !== original);
       if (!model.files.length) model.files.push({name: 'main.asm', code: '', points: []});
-      model.tabs = model.tabs.filter(name => name !== original);
-      const next = model.tabs.at(-1) || model.files[0].name;
-      if (next === original) {
-        code.value = file().code;
-        invalidate();
-      }
-      setFile(next);
+      model.groups.forEach((group, index) => {
+        group.tabs = group.tabs.filter(name => name !== original);
+        if (group.file === original) {
+          group.file = group.tabs.at(-1) ?? model.files[0].name;
+          if (!group.tabs.includes(group.file)) group.tabs.push(group.file);
+          loadEditor(index);
+        }
+      });
+      renderFiles();
+      renderEditors();
+      save();
     }, () => fileDialog(true));
+  }
+  function languageFields(ids) {
+    const choices = model.languages.map(lang => '<label class="check-field"><input type="checkbox" name="fileLanguage" value="' + esc(lang.id) + '"' + (ids?.includes(lang.id) ? ' checked' : '') + '> ' + esc(lang.name) + '</label>').join('');
+    return '<fieldset class="file-language-fields full"><legend>Languages for this file</legend><label class="check-field"><input type="checkbox" name="inheritLanguages"' + (ids == null ? ' checked' : '') + '> Use workspace default</label><div data-language-choices' + (ids == null ? ' hidden' : '') + '><div class="field-note">Base MIPS is always available.</div>' + (choices || '<p class="field-note">Create a custom language to add it here.</p>') + '</div></fieldset>';
+  }
+  function wireLanguageFields(form) {
+    form.elements.inheritLanguages.onchange = () => {
+      form.querySelector('[data-language-choices]').hidden = form.elements.inheritLanguages.checked;
+    };
+  }
+  function readLanguageFields(form) {
+    return form.elements.inheritLanguages.checked ? null : new FormData(form).getAll('fileLanguage');
+  }
+  function fileLanguageDialog(item) {
+    showDialog('Languages for ' + baseName(item.name), 'braces',
+      '<p class="dialog-copy">Choose which custom instructions this file can assemble and suggest.</p><form id="file-language-form">' + languageFields(item.languages) + '<div class="dialog-actions">' + spacer + cancel() + action('Apply', 'primary', 'type="submit"') + '</div></form>');
+    const form = $('file-language-form');
+    wireLanguageFields(form);
+    form.onsubmit = event => {
+      event.preventDefault();
+      const before = JSON.stringify(enabledLanguages(item));
+      item.languages = readLanguageFields(form);
+      if (view.source === item.name && before !== JSON.stringify(enabledLanguages(item))) invalidate();
+      hideCompletion();
+      renderFiles();
+      renderEditors();
+      save();
+      dialog.close();
+    };
   }
   function cleanPath(input) {
     const path = input.trim().replaceAll('\\', '/');
@@ -2031,10 +2400,10 @@ const ForgeEngine = (() => {
         if (item) model.languages = model.languages.map(lang => lang.id === id ? replacement : lang);
         else model.languages.push(replacement);
         if (!item) setLanguage(replacement.id);
-        else if (model.language === id) invalidate();
+        else invalidateLanguage(id);
         renderLanguages();
         renderReference();
-        renderEditor();
+        renderEditors();
         save();
         dialog.close();
         toast(item ? 'Language settings saved.' : 'Language created and applied. Add an instruction to get started.');
@@ -2046,7 +2415,11 @@ const ForgeEngine = (() => {
         download(item.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') + '.json', JSON.stringify({version: 1, ...definition}, null, 2) + '\n', 'application/json');
       };
       $('delete-language').onclick = () => confirmDialog('Delete ' + item.name + '?', 'This removes the language and all of its custom instructions. Your source files stay in the workspace.', 'Delete language', () => {
+        invalidateLanguage(id);
         model.languages = model.languages.filter(lang => lang.id !== id);
+        for (const file of model.files) if (file.languages) file.languages = file.languages.filter(enabled => enabled !== id);
+        renderFiles();
+        renderEditors();
         if (model.language === id) setLanguage(BASE.id);
         renderLanguages();
         renderReference();
@@ -2062,7 +2435,7 @@ const ForgeEngine = (() => {
       if (upload.size > 1024 * 1024) throw Error('Language files must be 1 MiB or smaller.');
       let data;
       try { data = JSON.parse(await upload.text()); } catch { throw Error('The file is not valid JSON.'); }
-      if (data?.version !== 1) throw Error('Select a version 1 language JSON exported by MIPS Forge.');
+      if (data?.version !== 1) throw Error('Select a version 1 language JSON exported by MIPS Maker.');
       const imported = E.validateLanguage(data);
       if ([BASE, ...model.languages].some(item => item.name.toLowerCase() === imported.name.toLowerCase())) {
         const originalName = imported.name;
@@ -2159,9 +2532,9 @@ const ForgeEngine = (() => {
         if (existing) lang.rules = lang.rules.map(item => item === existing ? rule : item);
         else lang.rules.push(rule);
         view.reference = 'custom';
-        invalidate();
+        invalidateLanguage(lang.id);
         renderReference();
-        renderEditor();
+        renderEditors();
         save();
         dialog.close();
         toast(existing ? 'Instruction updated.' : 'Created ' + rule.name + '.');
@@ -2169,9 +2542,9 @@ const ForgeEngine = (() => {
     };
     if (existing) $('delete-rule').onclick = () => confirmDialog('Delete ' + existing.name + '?', 'Existing source that uses this instruction will need to be updated before it can assemble.', 'Delete instruction', () => {
       lang.rules = lang.rules.filter(rule => rule !== existing);
-      invalidate();
+      invalidateLanguage(lang.id);
       renderReference();
-      renderEditor();
+      renderEditors();
       save();
     }, () => ruleDialog(name));
   }
@@ -2205,23 +2578,559 @@ const ForgeEngine = (() => {
     code.focus();
   }
   function helpDialog() {
-    const shortcuts = [['F5', 'Run, continue or stop'], ['F10', 'Step by source instruction'], ['Ctrl / ⌘ + Shift + B', 'Assemble the active file'], ['Ctrl / ⌘ + S', 'Save the workspace now'], ['Tab / Shift + Tab', 'Indent / unindent in the editor'], ['Alt + B', 'Toggle a breakpoint on the current line'], ['Esc', 'Leave the editor and focus the console']];
+    const shortcuts = [['F5', 'Run, continue or stop'], ['F10', 'Step by source instruction'], ['Shift + F10', 'Reverse the last source instruction'], ['Ctrl + Space', 'Show instruction or operand help'], ['Ctrl / ⌘ + Shift + B', 'Assemble the active file'], ['Ctrl / ⌘ + S', 'Save the workspace now'], ['Tab / Shift + Tab', 'Indent / unindent in the editor'], ['Alt + B', 'Toggle a breakpoint on the current line'], ['Esc', 'Leave the editor and focus the console']];
     const table = '<table class="key-table"><tbody>' + shortcuts.map(([key, action]) => '<tr><td><kbd>' + key + '</kbd></td><td>' + action + '</td></tr>').join('') + '</tbody></table>';
-    showDialog('Workbench help', 'help', '<p class="dialog-copy">Switch languages at the top of the workspace. A custom language adds instructions to the supported base MIPS set. Click a line number to toggle a breakpoint.</p>' + table +
-      '<h3 class="help-heading">Assembler and simulator</h3><p class="dialog-copy">The active file assembles on its own. Use the Assembled tab to inspect machine words and download expanded MIPS source. Delayed branching is disabled. Simulation begins at <code>main</code> when present. The register inspector tracks reads and writes from each source step.</p>' +
+    showDialog('Workbench help', 'help', '<p class="dialog-copy">Switch languages at the top of the workspace. A custom language adds instructions to the supported base MIPS set. Click a line number to toggle a breakpoint. Use the View menu to split editors or restore panels. Drag a panel by its grip to reposition it.</p>' + table +
+      '<h3 class="help-heading">Assembler and simulator</h3><p class="dialog-copy">The active file assembles on its own. Use the Assembled tab to inspect machine words and download expanded MIPS source. Delayed branching is disabled. Simulation begins at <code>main</code> when present. The register inspector tracks reads and writes from each source step. Step Back restores registers, memory and program output from recent source steps.</p>' +
       '<p class="dialog-copy">Directives include <code>.text</code>, <code>.data</code>, <code>.globl</code>, <code>.word</code>, <code>.byte</code>, <code>.space</code>, <code>.align</code>, <code>.ascii</code> and <code>.asciiz</code>. Supported syscalls are 1, 4, 5, 10, 11, 12, 17, 34, 35 and 36.</p>' +
       '<h3 class="help-heading">Custom instructions</h3><p class="dialog-copy">Integer math wraps to 32 bits. Exponents must be nonnegative. Custom macros may write <code>$at</code>, <code>$k0</code>, <code>$k1</code>, HI and LO. The three scratch registers are reserved and cannot be used as custom operands.</p>' +
-      '<p class="dialog-copy">Source files, breakpoints, language definitions and theme are saved in this browser. Download source and export language JSON to move your work to another browser.</p>' +
+      '<p class="dialog-copy">Source files, breakpoints, language definitions, panel layout and settings are saved in this browser. Download source and export language JSON to move your work to another browser.</p>' +
       '<div class="dialog-actions">' + spacer + action('Done', 'primary', 'type="button" data-cancel') + '</div>');
   }
 
-  for (const box of [$('file-tree'), $('file-tabs')]) box.addEventListener('click', event => {
+  const workspace = q('.workspace');
+  const narrow = matchMedia('(max-width: 800px)');
+  const panelNodes = Object.fromEntries(Object.keys(panelNames).map(id => [id, $(id)]));
+  const popover = $('view-popover');
+  const splitDivider = document.createElement('div');
+  let mobilePanel = null;
+  let dockGesture = null;
+  splitDivider.className = 'split-divider';
+  stage.insertBefore(splitDivider, secondEditor);
+
+  function currentSide(id) {
+    return sides.find(side => model.layout.order[side].includes(id));
+  }
+  function visibleIn(side) {
+    return model.layout.order[side].filter(id => !model.layout.hidden.includes(id));
+  }
+  function weightOf(id) {
+    return model.layout.weights[id] ?? ({explorer: 0.43, 'registers-panel': 0.83}[id] ?? 1);
+  }
+  function sideLabel(side) { return side[0].toUpperCase() + side.slice(1); }
+  function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+  function resizeWithPointer(event, target, onMove) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    target.focus({preventScroll: true});
+    target.setPointerCapture(event.pointerId);
+    workspace.classList.add('resizing');
+    const move = next => { if (next.pointerId === event.pointerId) onMove(next); };
+    const end = next => {
+      if (next.pointerId !== event.pointerId) return;
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', end);
+      target.removeEventListener('pointercancel', end);
+      target.removeEventListener('lostpointercapture', end);
+      workspace.classList.remove('resizing');
+      save();
+    };
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', end);
+    target.addEventListener('pointercancel', end);
+    target.addEventListener('lostpointercapture', end);
+  }
+  function wireSeparator(node, axis, label, move, available, onMeasure) {
+    node.setAttribute('role', 'separator');
+    node.setAttribute('aria-label', label);
+    node.setAttribute('aria-orientation', axis === 'x' ? 'vertical' : 'horizontal');
+    node.tabIndex = 0;
+    node.onpointerdown = event => {
+      const before = onMeasure();
+      const origin = axis === 'x' ? event.clientX : event.clientY;
+      resizeWithPointer(event, node, next => {
+        const position = axis === 'x' ? next.clientX : next.clientY;
+        move(before, position - origin, available());
+      });
+    };
+    node.onkeydown = event => {
+      const negative = axis === 'x' ? 'ArrowLeft' : 'ArrowUp';
+      const positive = axis === 'x' ? 'ArrowRight' : 'ArrowDown';
+      if (event.key !== negative && event.key !== positive) return;
+      event.preventDefault();
+      move(onMeasure(), (event.key === negative ? -1 : 1) * (event.shiftKey ? 48 : 12), available());
+      save();
+    };
+  }
+  function sizeLayout() {
+    const size = model.layout.size;
+    const width = workspace.clientWidth;
+    const height = workspace.clientHeight;
+    const left = visibleIn('left').length ? Math.min(size.left, width * 0.47) : 0;
+    const right = visibleIn('right').length ? Math.min(size.right, width * 0.47) : 0;
+    const sideScale = Math.min(1, Math.max(0, width - 244) / (left + right || 1));
+    workspace.style.setProperty('--dock-left', left * sideScale + 'px');
+    workspace.style.setProperty('--dock-right', right * sideScale + 'px');
+    const drawingHeight = side => {
+      const panels = visibleIn(side);
+      if (!panels.length) return 0;
+      if (panels.length === 1 && panels[0] === 'bottom' && view.collapsed) return 40;
+      return Math.min(size[side], height * 0.58);
+    };
+    const top = drawingHeight('top'), bottom = drawingHeight('bottom');
+    const yScale = Math.min(1, Math.max(0, height - 145) / (top + bottom || 1));
+    workspace.style.setProperty('--dock-top', Math.round(top * yScale) + 'px');
+    workspace.style.setProperty('--dock-bottom', Math.round(bottom * yScale) + 'px');
+    stage.style.setProperty('--split-ratio', model.splitRatio + 'fr');
+    stage.style.setProperty('--other-ratio', 1 - model.splitRatio + 'fr');
+    for (const [id, node] of Object.entries(panelNodes)) node.style.setProperty('--panel-weight', weightOf(id));
+  }
+  function renderLayout() {
+    stage.dataset.split = model.split;
+    secondEditor.hidden = model.split === 'off';
+    splitDivider.hidden = model.split === 'off';
+    const axis = model.split === 'right' && !narrow.matches ? 'x' : 'y';
+    wireSeparator(splitDivider, axis, 'Resize split editors', (before, delta, total) => {
+      if (total) model.splitRatio = clamp(before + delta / total, 0.14, 0.86);
+      sizeLayout();
+    }, () => axis === 'x' ? stage.clientWidth : stage.clientHeight, () => model.splitRatio);
+    for (const side of sides) {
+      const dock = $('dock-' + side);
+      const horizontal = side === 'top' || side === 'bottom';
+      const visible = visibleIn(side);
+      const axis = horizontal ? 'x' : 'y';
+      const placed = document.createDocumentFragment();
+      dock.dataset.empty = String(!visible.length);
+      dock.classList.toggle('mobile-open', visible.includes(mobilePanel));
+      dock.classList.toggle('mobile-console', side === 'bottom' && visible.includes('bottom'));
+      dock.classList.toggle('only-collapsed', visible.length === 1 && visible[0] === 'bottom' && view.collapsed);
+      for (const [index, id] of visible.entries()) {
+        const node = panelNodes[id];
+        node.hidden = false;
+        node.classList.toggle('mobile-focused', mobilePanel === id);
+        if (index) {
+          const previous = panelNodes[visible[index - 1]];
+          const divider = document.createElement('div');
+          divider.className = 'panel-divider';
+          const dimension = element => axis === 'x' ? element.clientWidth : element.clientHeight;
+          wireSeparator(divider, axis, 'Resize ' + panelNames[previous.id] + ' and ' + panelNames[id], ([initial, sum, weight], delta) => {
+            const ratio = clamp((initial + delta) / (sum || 1), 0.11, 0.89);
+            model.layout.weights[previous.id] = weight * ratio;
+            model.layout.weights[id] = weight * (1 - ratio);
+            sizeLayout();
+          }, () => dimension(dock), () => {
+            const first = dimension(previous);
+            return [first, first + dimension(node), weightOf(previous.id) + weightOf(id)];
+          });
+          placed.append(divider);
+        }
+        placed.append(node);
+      }
+      for (const id of model.layout.order[side]) {
+        if (visible.includes(id)) continue;
+        panelNodes[id].hidden = true;
+        placed.append(panelNodes[id]);
+      }
+      if (visible.length) {
+        const border = document.createElement('div');
+        border.className = 'dock-resizer';
+        const sizeAxis = horizontal ? 'y' : 'x';
+        wireSeparator(border, sizeAxis, 'Resize ' + side + ' dock', (start, delta, total) => {
+          const direction = side === 'top' || side === 'left' ? 1 : -1;
+          model.layout.size[side] = clamp(start + direction * delta, 116, total * 0.67);
+          if (view.collapsed && visible.length === 1 && visible[0] === 'bottom') {
+            const relative = start + direction * delta;
+            if (relative <= 70) return;
+            view.collapsed = false;
+            $('bottom').classList.remove('collapsed');
+            $('collapse-console').setAttribute('aria-expanded', 'true');
+            $('collapse-console').title = 'Collapse output';
+            $('collapse-console').setAttribute('aria-label', 'Collapse output');
+            dock.classList.remove('only-collapsed');
+          }
+          sizeLayout();
+        }, () => horizontal ? workspace.clientHeight : workspace.clientWidth, () => horizontal ? dock.clientHeight : dock.clientWidth);
+        placed.append(border);
+      }
+      dock.replaceChildren(placed);
+    }
+    sizeLayout();
+  }
+  function updatePanel(id, show) {
+    model.layout.hidden = model.layout.hidden.filter(value => value !== id);
+    if (!show) model.layout.hidden.push(id);
+    if (mobilePanel === id && !show) mobilePanel = null;
+    renderLayout();
+    save();
+  }
+  function revealPanel(id) {
+    if (narrow.matches && (currentSide(id) !== 'bottom' || id !== 'bottom')) mobilePanel = id;
+    updatePanel(id, true);
+  }
+  function togglePanel(id) {
+    if (narrow.matches && (id !== 'bottom' || currentSide(id) !== 'bottom')) {
+      if (mobilePanel === id) mobilePanel = null;
+      else {
+        revealPanel(id);
+        return;
+      }
+      renderLayout();
+    } else updatePanel(id, model.layout.hidden.includes(id));
+  }
+  function movePanel(id, side, anchor = null, after = false) {
+    if (!sides.includes(side) || id === anchor) return;
+    const old = currentSide(id);
+    if (old === side && !anchor) return;
+    model.layout.order[old] = model.layout.order[old].filter(item => item !== id);
+    const list = model.layout.order[side];
+    const index = anchor !== null ? list.indexOf(anchor) : -1;
+    if (index < 0) list.push(id);
+    else list.splice(index + Number(after), 0, id);
+    renderLayout();
+    save();
+  }
+  function dropLocation(event, id) {
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const edge = target?.closest('[data-dock-target]');
+    if (edge) return {side: edge.dataset.dockTarget, target: edge};
+    const panel = target?.closest('.dock-panel');
+    if (panel && panel.id !== id) {
+      const side = currentSide(panel.id);
+      const rect = panel.getBoundingClientRect();
+      const after = side === 'left' || side === 'right' ? event.clientY > rect.top + rect.height / 2 : event.clientX > rect.left + rect.width / 2;
+      return {side, anchor: panel.id, after, target: panel};
+    }
+    return null;
+  }
+  function startDockDrag(event, id, grip) {
+    if (event.button !== 0 || dockGesture) return;
+    grip.setPointerCapture(event.pointerId);
+    const startX = event.clientX, startY = event.clientY;
+    dockGesture = {id, active: false};
+    const targets = $('dock-targets');
+    function clearTarget() {
+      for (const target of workspace.querySelectorAll('.drop-here')) target.classList.remove('drop-here');
+    }
+    const move = next => {
+      if (next.pointerId !== event.pointerId) return;
+      if (!dockGesture.active && Math.hypot(next.clientX - startX, next.clientY - startY) < 6) return;
+      dockGesture.active = true;
+      targets.hidden = false;
+      workspace.classList.add('docking');
+      clearTarget();
+      dropLocation(next, id)?.target.classList.add('drop-here');
+    };
+    const end = next => {
+      if (next.pointerId !== event.pointerId) return;
+      const drop = dockGesture.active && next.type === 'pointerup' ? dropLocation(next, id) : null;
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', end);
+      grip.removeEventListener('pointercancel', end);
+      grip.removeEventListener('lostpointercapture', end);
+      targets.hidden = true;
+      workspace.classList.remove('docking');
+      clearTarget();
+      const handled = dockGesture.active;
+      dockGesture = null;
+      if (drop) movePanel(id, drop.side, drop.anchor, drop.after);
+      if (handled) {
+        grip.dataset.dragged = 'true';
+        setTimeout(() => { delete grip.dataset.dragged; }, 100);
+      }
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+    grip.addEventListener('lostpointercapture', end);
+  }
+  function renderView() {
+    const rows = Object.entries(panelNames).map(([id, label]) => '<div class="view-row"><label><input type="checkbox" data-panel-visible="' + id + '"' + (!model.layout.hidden.includes(id) ? ' checked' : '') + '> ' + label + '</label><select aria-label="' + label + ' dock position" data-panel-side="' + id + '">' + options(sides.map(side => [side, sideLabel(side)]), currentSide(id)) + '</select>' + iconButton('expand', 'Open ' + label, 'data-panel-open="' + id + '"') + '</div>').join('');
+    popover.innerHTML = '<div class="view-heading">Panels</div>' + rows +
+      '<hr><div class="view-heading">Editor layout</div><div class="view-layout">' +
+      [['off','Single'],['right','Split right'],['below','Split below']].map(([mode, label]) => '<button class="button ' + (model.split === mode ? 'secondary current' : 'quiet') + '" data-split="' + mode + '" type="button" aria-pressed="' + (model.split === mode) + '">' + label + '</button>').join('') +
+      '</div><hr><div class="view-actions">' + action('Reset layout', 'quiet', 'data-layout-reset type="button"') + action('Settings', 'quiet', 'data-preferences type="button"') + '</div>';
+  }
+  function renderPreferences() {
+    $('brand').hidden = !model.prefs.showName;
+    $('run-speed').value = model.prefs.speed;
+    if (!model.prefs.hints) hideCompletion();
+    renderEditors();
+  }
+  function preferences() {
+    showDialog('Settings', 'settings',
+      '<div class="preference-fields"><label class="check-field"><input id="pref-name" type="checkbox"' + (model.prefs.showName ? ' checked' : '') + '> Show MIPS Maker in the toolbar</label>' +
+      '<label class="check-field"><input id="pref-guides" type="checkbox"' + (model.prefs.guides ? ' checked' : '') + '> Show indentation guides</label>' +
+      '<label class="check-field"><input id="pref-hints" type="checkbox"' + (model.prefs.hints ? ' checked' : '') + '> Show instruction help while typing</label>' +
+      '<label class="field">Theme<select id="pref-theme" class="field-input">' + options([['dark','Dark'],['light','Light']], model.theme) + '</select></label></div>' +
+      '<div class="dialog-actions">' + spacer + action('Done', 'primary', 'type="button" data-cancel') + '</div>');
+    const flags = {name:'showName', guides:'guides', hints:'hints'};
+    for (const [control, pref] of Object.entries(flags)) {
+      $('pref-' + control).onchange = event => {
+        model.prefs[pref] = event.target.checked;
+        renderPreferences();
+        save();
+      };
+    }
+    $('pref-theme').onchange = event => {
+      model.theme = event.target.value;
+      theme();
+      save();
+    };
+  }
+  function wireLayout() {
+    for (const [id, label] of Object.entries(panelNames)) {
+      const header = panelNodes[id].querySelector('.pane-head, .panel-tabs');
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'icon-btn mobile-panel-close';
+      close.title = 'Close ' + label + ' drawer';
+      close.setAttribute('aria-label', close.title);
+      close.innerHTML = icon('x');
+      close.onclick = () => { mobilePanel = null; renderLayout(); $('view-menu').focus(); };
+      header.append(close);
+      const grip = document.createElement('button');
+      grip.type = 'button';
+      grip.className = 'icon-btn dock-grip';
+      grip.title = 'Drag to move ' + label + ' or click for panel settings';
+      grip.setAttribute('aria-label', label + ' dock controls');
+      grip.innerHTML = icon('grip');
+      header.prepend(grip);
+      grip.onpointerdown = event => startDockDrag(event, id, grip);
+      grip.onclick = () => {
+        if (grip.dataset.dragged) return;
+        if (!popover.matches(':popover-open')) popover.showPopover();
+        popover.querySelector('[data-panel-side="' + id + '"]')?.focus();
+      };
+    }
+    popover.addEventListener('beforetoggle', event => {
+      if (event.newState !== 'open') return;
+      const button = $('view-menu').getBoundingClientRect();
+      popover.style.left = Math.max(12, Math.min(button.left, innerWidth - 322)) + 'px';
+      popover.style.top = button.bottom + 5 + 'px';
+      renderView();
+    });
+    popover.onchange = event => {
+      if (event.target.dataset.panelVisible) {
+        const id = event.target.dataset.panelVisible;
+        if (event.target.checked) revealPanel(id);
+        else updatePanel(id, false);
+      } else if (event.target.dataset.panelSide) {
+        movePanel(event.target.dataset.panelSide, event.target.value);
+      }
+    };
+    popover.onclick = event => {
+      const target = event.target.closest('button');
+      if (!target) return;
+      if (target.dataset.panelOpen) revealPanel(target.dataset.panelOpen);
+      else if (target.dataset.split) setSplit(target.dataset.split);
+      else if (target.hasAttribute('data-layout-reset')) {
+        model.layout = defaultLayout();
+        model.splitRatio = 0.5;
+        mobilePanel = null;
+        setSplit('off');
+        setCollapsed(false);
+        save();
+      } else if (target.hasAttribute('data-preferences')) preferences();
+      if (popover.matches(':popover-open')) popover.hidePopover();
+    };
+    $('toggle-explorer').onclick = () => togglePanel('explorer');
+    $('toggle-inspector').onclick = () => togglePanel('registers-panel');
+    $('build-status').onclick = () => { panel('console'); setCollapsed(false); revealPanel('bottom'); };
+    $('preferences').onclick = preferences;
+    workspace.addEventListener('pointerdown', event => {
+      if (!mobilePanel || event.target.closest('.mobile-open') || event.target.closest('.dock-resizer')) return;
+      mobilePanel = null;
+      renderLayout();
+    });
+    narrow.addEventListener('change', () => { mobilePanel = null; renderLayout(); });
+    window.addEventListener('resize', sizeLayout);
+  }
+  const operandKinds = {
+    rd:['Destination register','Register that receives the result.'], rt:['Register','Choose a MIPS register such as $t0.'],
+    rs:['Source register','Register to read.'], dest:['Destination register','Register that receives the result.'],
+    src1:['Source register 1','First register to read.'], value:['Immediate','Enter the integer in the source code.'],
+    sh:['Shift amount','Enter an integer from 0 to 31.'], i16:['Signed immediate','Enter an integer from −32,768 to 32,767.'],
+    u16:['Unsigned immediate','Enter an integer from 0 to 65,535.'],
+    word:['32-bit value','For example −100 (signed 16-bit), 100 (unsigned 16-bit), or 100000 (32-bit).'],
+    mem:['Memory address','Use offset(base), such as 4($sp).'],
+    label:['Label','Choose a text or data label from this file.'],
+    branch:['Branch target','Choose a text label from this file.'],
+    jump:['Jump target','Choose a text label from this file.']
+  };
+  let completion = null;
+  function opcodeDetails(item) {
+    const enabled = enabledLanguages(item);
+    const custom = enabled.flatMap(dialect => dialect.rules.map(rule => ({
+      name: rule.name, example: E.syntax(rule, dialect), description: ruleDescription(rule),
+      roles: E.orderFor(rule, dialect), separator: dialect.separator, dialect: dialect.name
+    })));
+    return [...custom, ...E.standard.map(name => ({
+      name, example: E.standardSyntax(name), description: E.descriptions[name], roles: E.standardOperands(name),
+      separator: 'comma'
+    }))];
+  }
+  function nextOperand(detail, tail) {
+    let separator = detail.separator === 'pipe' ? '|' : detail.separator === 'space' ? ' ' : ',';
+    if (!detail.dialect && !tail.includes(',') && /\S\s+\$|\S\s+$/.test(tail)) separator = ' ';
+    if (separator === ' ') {
+      const body = tail.trimStart();
+      const parts = body.split(/\s+/);
+      const token = parts.at(-1) ?? '';
+      return {index: parts.length - 1, token, offset: tail.length - token.length};
+    }
+    const parts = tail.split(separator);
+    const token = parts.at(-1).trimStart();
+    return {index: parts.length - 1, token, offset: tail.length - token.length};
+  }
+  function operandChoices(kind, token, detail, source) {
+    const labels = [...new Set([...source.matchAll(/^\s*([A-Za-z_.$][\w.$]*):/gm)].map(match => match[1]))];
+    const examples = {
+      sh: ['0','1','2','31'], i16:['0','1','-1','32767'], u16:['0','1','255','65535'],
+      word:['-100','100','100000','0x10010000'], value:['0','1','5','55'], mem:['0($sp)','4($sp)','0($t0)']
+    };
+    let values;
+    if (/^(r[dst]|dest|src\d+)$/.test(kind)) {
+      const names = E.names.filter((_, index) => !detail.dialect || ![1,26,27].includes(index));
+      const preferred = ['$t0','$t1','$t2','$t3','$s0','$a0','$v0','$sp','$zero'];
+      values = [...new Set([...preferred.filter(name => names.includes(name)), ...names])];
+      if (/^\$\d/.test(token)) values = names.map(name => '$' + E.names.indexOf(name));
+    } else if (['branch','jump','label'].includes(kind)) values = labels;
+    else values = examples[kind] ?? [];
+    return values.filter(value => value.startsWith(token) && value !== token).slice(0, 7).map(value => ({text: value, insert: value}));
+  }
+  function completionContext(force) {
+    if (code.selectionStart !== code.selectionEnd) return null;
+    const source = code.value, pos = code.selectionStart;
+    const start = pos > 0 ? source.lastIndexOf('\n', pos - 1) + 1 : 0;
+    const lineEnd = source.indexOf('\n', pos);
+    const line = source.slice(start, lineEnd === -1 ? source.length : lineEnd);
+    const column = pos - start;
+    const comment = E.commentAt(line, markersFor(file()));
+    if (comment < line.length && column >= comment) return null;
+    const prefix = line.slice(0, column);
+    const leading = prefix.match(/^\s*(?:[A-Za-z_.$][\w.$]*:\s*)*/)[0];
+    const text = prefix.slice(leading.length);
+    const parse = text.match(/^([A-Za-z_][\w.]*)(?:([ \t]+)(.*))?$/);
+    if (!parse && (text || !force)) return null;
+    const details = opcodeDetails(file());
+    const key = parse?.[1].toLowerCase() ?? '';
+    const from = start + leading.length;
+    const lineNumber = source.slice(0, start).split('\n').length;
+    if (!parse?.[2]) {
+      const options = details.filter(item => item.name.startsWith(key)).sort((a, b) => Number(b.name === key) - Number(a.name === key)).slice(0, 7);
+      if (!options.length) return null;
+      const suffix = line.slice(column, comment).match(/^[\w.]*/)[0];
+      const after = line.slice(column + suffix.length, comment);
+      return {from, to: pos + suffix.length, column: leading.length, line, lineNumber, selected: options[0].name === key ? -1 : 0, options: options.map(item => ({
+        ...item, text: item.example, insert: item.name + (item.roles.length && !/^\s/.test(after) ? ' ' : '')
+      }))};
+    }
+    const matches = details.filter(item => item.name === key);
+    if (!matches.length) return null;
+    if (matches.length > 1) return {line, lineNumber, column: leading.length, options: [], description: 'This mnemonic is defined in ' + matches.map(item => item.dialect).join(', ') + '. Use File languages to resolve the conflict.'};
+    const detail = matches[0];
+    const tail = parse[3] ?? '';
+    const operand = nextOperand(detail, tail);
+    const kind = detail.roles[operand.index];
+    const spec = operandKinds[kind] ?? (/^src\d+$/.test(kind ?? '') ? ['Source register ' + kind.slice(3), 'Register to read.'] : null);
+    const suffix = line.slice(column, comment).match(/^[^,|\s]*/)[0];
+    const allowDelimiter = !line.slice(column + suffix.length, comment).trim() && operand.index + 1 < detail.roles.length;
+    const choices = kind && !/\s$/.test(operand.token) ? operandChoices(kind, operand.token, detail, source) : [];
+    return {
+      from: pos - tail.length + operand.offset, to: pos + suffix.length, column: leading.length,
+      line, lineNumber, selected: -1, title: detail.example, description: detail.description,
+      role: spec ?? (detail.roles.length ? ['All operands entered',''] : ['No operands','']),
+      options: choices.map(item => ({...item, insert: item.insert + (allowDelimiter ? E.separators[detail.separator] : '')}))
+    };
+  }
+  function hideCompletion() {
+    completion = null;
+    for (const i of [0, 1]) {
+      get('suggestions', i).hidden = true;
+      get('code', i).removeAttribute('aria-activedescendant');
+    }
+  }
+  function positionCompletion() {
+    if (!completion) return;
+    const popup = get('suggestions');
+    const editor = get('editor-container');
+    const field = code.parentElement;
+    const height = parseFloat(getComputedStyle(code).lineHeight);
+    const y = (completion.lineNumber - 1) * height + parseFloat(getComputedStyle(code).paddingTop) - code.scrollTop;
+    if (field.clientWidth < 64 || y + height < 0 || y > field.clientHeight) { popup.hidden = true; return; }
+    const spaces = indentColumns(completion.line.slice(0, completion.column));
+    popup.style.width = Math.min(field.clientWidth - 12, 442) + 'px';
+    const ch = parseFloat(getComputedStyle(editor).getPropertyValue('--editor-font')) * 0.6;
+    const x = spaces * ch + parseFloat(getComputedStyle(code).paddingLeft) - code.scrollLeft;
+    popup.style.left = clamp(x, 4, field.clientWidth - popup.offsetWidth - 6) + 'px';
+    const below = field.clientHeight - y - height;
+    const openAbove = below < Math.min(popup.scrollHeight, 195) && y > below;
+    const room = Math.max(72, openAbove ? y - 5 : below - 5);
+    popup.style.maxHeight = Math.min(235, room) + 'px';
+    popup.style.top = Math.max(0, openAbove ? y - popup.offsetHeight - 2 : y + height + 2) + 'px';
+  }
+  function renderCompletion() {
+    const popup = get('suggestions');
+    const val = completion;
+    if (!val) { hideCompletion(); return; }
+    const help = val.description ? '<div class="suggestion-doc">' +
+      (val.title ? '<code>' + esc(val.title) + '</code>' : '') +
+      '<p>' + esc(val.description) + '</p>' +
+      (val.role ? '<div class="operand-help"><strong>' + esc(val.role[0]) + '</strong>' + (val.role[1] ? ' <span>' + esc(val.role[1]) + '</span>' : '') + '</div>' : '') + '</div>' : '';
+    const listId = popup.id + '-list';
+    const options = val.options.map((item, i) => '<div class="suggestion-row' + (i === val.selected ? ' selected' : '') + '" id="' + listId + '-' + i + '" role="option" aria-selected="' + (i === val.selected) + '" data-completion="' + i + '"><code>' + esc(item.text) + '</code>' +
+      (item.dialect ? '<span class="suggestion-dialect">' + esc(item.dialect) + '</span>' : '') +
+      (item.description ? '<small>' + esc(item.description) + '</small>' : '') + '</div>').join('');
+    popup.innerHTML = help + (options ? '<div class="suggestion-options" role="listbox" aria-label="Completions" id="' + listId + '">' + options + '</div>' : '');
+    popup.hidden = false;
+    if (val.selected >= 0) code.setAttribute('aria-activedescendant', listId + '-' + val.selected);
+    else code.removeAttribute('aria-activedescendant');
+    positionCompletion();
+  }
+  function showCompletion(force = false) {
+    if ((!model.prefs.hints && !force) || document.activeElement !== code || dialog.open) { hideCompletion(); return; }
+    completion = completionContext(force);
+    renderCompletion();
+  }
+  function insertCompletion(index) {
+    const item = completion?.options[index];
+    if (!item) return;
+    code.setRangeText(item.insert, completion.from, completion.to, 'end');
+    hideCompletion();
+    onEdit();
+    code.focus();
+    showCompletion();
+  }
+  function completionKey(event) {
+    if ((event.ctrlKey || event.metaKey) && event.code === 'Space') {
+      event.preventDefault();
+      showCompletion(true);
+      return true;
+    }
+    if (!completion || get('suggestions').hidden) return false;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      hideCompletion();
+      return true;
+    }
+    const count = completion.options.length;
+    if (count && ['ArrowDown','ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      completion.selected = completion.selected < 0 ? (direction === 1 ? 0 : count - 1) : (completion.selected + direction + count) % count;
+      renderCompletion();
+      get('suggestions').querySelector('.suggestion-row.selected')?.scrollIntoView({block:'nearest'});
+      return true;
+    }
+    if (completion.selected >= 0 && (event.key === 'Enter' || event.key === 'Tab' && !event.shiftKey)) {
+      event.preventDefault();
+      insertCompletion(completion.selected);
+      return true;
+    }
+    return false;
+  }
+
+  for (const [box, index] of [[$('file-tree'), null], [get('file-tabs', 0), 0], [get('file-tabs', 1), 1]]) box.addEventListener('click', event => {
     const open = event.target.closest('[data-file]');
     const folder = event.target.closest('[data-folder]');
     const close = event.target.closest('[data-close-tab]');
+    const target = index ?? model.activeGroup;
     if (open) {
-      setFile(open.dataset.file);
-      q('.workspace').classList.remove('mobile-explorer');
+      setFile(open.dataset.file, target);
+      if (index === null && narrow.matches) {
+        mobilePanel = null;
+        renderLayout();
+      }
     } else if (folder) {
       const name = folder.dataset.folder;
       if (!name) model.rootOpen = !model.rootOpen;
@@ -2232,11 +3141,12 @@ const ForgeEngine = (() => {
       const restoredFocus = [...$('file-tree').querySelectorAll('[data-folder]')].find(button => button.dataset.folder === name);
       restoredFocus?.focus({preventScroll: true});
     } else if (close) {
+      const group = editorGroup(target);
       const name = close.dataset.closeTab;
-      if (model.tabs.length < 2) return;
-      const index = model.tabs.indexOf(name);
-      model.tabs = model.tabs.filter(tab => tab !== name);
-      if (model.file === name) setFile(model.tabs[Math.min(index, model.tabs.length - 1)]);
+      if (group.tabs.length < 2) return;
+      const at = group.tabs.indexOf(name);
+      group.tabs = group.tabs.filter(tab => tab !== name);
+      if (group.file === name) setFile(group.tabs[Math.min(at, group.tabs.length - 1)], target);
       else { renderFiles(); save(); }
     }
   });
@@ -2266,20 +3176,76 @@ const ForgeEngine = (() => {
   function togglePoint(line) {
     const item = file();
     item.points = item.points.includes(line) ? item.points.filter(point => point !== line) : [...item.points, line];
-    renderEditor();
+    renderEditors();
     save();
   }
-  $('line-numbers').addEventListener('click', event => {
-    const line = event.target.closest('[data-line]');
-    if (line) togglePoint(Number(line.dataset.line));
-  });
   $('close-dialog').onclick = () => dialog.close();
   $('new-file').onclick = () => fileDialog();
-  $('file-actions').onclick = () => fileDialog(true);
   $('import-file').onclick = () => $('source-upload').click();
   $('source-upload').onchange = importFiles;
   $('language-upload').onchange = importLanguage;
-  $('download-file').onclick = () => download(baseName(model.file), file().code);
+  for (const index of [0, 1]) {
+    get('line-numbers', index).addEventListener('click', event => {
+      const line = event.target.closest('[data-line]');
+      if (!line) return;
+      activateGroup(index);
+      togglePoint(Number(line.dataset.line));
+    });
+    get('file-actions', index).onclick = () => { activateGroup(index); fileDialog(true); };
+    get('file-languages', index).onclick = () => { activateGroup(index); fileLanguageDialog(file(index)); };
+    get('split-editor', index).onclick = () => setSplit(model.split === 'off' ? 'right' : 'off', index);
+    get('download-file', index).onclick = () => download(baseName(file(index).name), file(index).code);
+
+    const source = get('code', index);
+    const help = get('suggestions', index);
+    source.addEventListener('focus', () => activateGroup(index));
+    source.addEventListener('scroll', () => {
+      syncScroll(index);
+      if (index === model.activeGroup && completion) {
+        help.hidden = false;
+        positionCompletion();
+      }
+    });
+    source.addEventListener('input', () => { onEdit(); showCompletion(); });
+    source.addEventListener('click', () => { renderCursor(); showCompletion(); });
+    source.addEventListener('keyup', event => {
+      renderCursor();
+      if (['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) showCompletion();
+    });
+    source.addEventListener('select', renderCursor);
+    source.addEventListener('blur', hideCompletion);
+    help.addEventListener('pointerdown', event => event.preventDefault());
+    help.addEventListener('click', event => {
+      const row = event.target.closest('[data-completion]');
+      if (row) insertCompletion(Number(row.dataset.completion));
+    });
+    source.addEventListener('keydown', event => {
+      if (completionKey(event)) return;
+      if (event.key === 'Escape') {
+        source.blur();
+        if (!$('console-tab').closest('[hidden]')) $('console-tab').focus();
+        else $('view-menu').focus();
+        return;
+      }
+      if (event.altKey && event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        togglePoint(source.value.slice(0, source.selectionStart).split('\n').length);
+      }
+      if (event.key !== 'Tab') return;
+      event.preventDefault();
+      const start = source.selectionStart, end = source.selectionEnd;
+      if (!event.shiftKey && start === end) {
+        source.setRangeText('    ', start, end, 'end');
+      } else {
+        const lineStart = start === 0 ? 0 : source.value.lastIndexOf('\n', start - 1) + 1;
+        const range = source.value.slice(lineStart, end);
+        const replacement = range.split('\n').map(line => event.shiftKey ? line.replace(/^(?: {1,4}|\t)/, '') : '    ' + line).join('\n');
+        source.setRangeText(replacement, lineStart, end, 'select');
+      }
+      onEdit();
+      hideCompletion();
+    });
+  }
   $('new-language').onclick = () => languageDialog();
   $('language-menu').onclick = manageLanguages;
   $('active-language').onchange = event => setLanguage(event.target.value);
@@ -2290,6 +3256,15 @@ const ForgeEngine = (() => {
   $('assemble').onclick = () => assemble();
   $('run').onclick = run;
   $('step').onclick = () => oneStep();
+  $('step-back').onclick = stepBack;
+  $('run-speed').onchange = () => {
+    model.prefs.speed = $('run-speed').value;
+    if (view.running) {
+      clearTimeout(view.timed);
+      view.timed = setTimeout(batch, model.prefs.speed === 'max' ? 10 : 1000 / Number(model.prefs.speed));
+    }
+    save();
+  };
   $('reset').onclick = resetExecution;
   $('theme').onclick = () => { model.theme = model.theme === 'dark' ? 'light' : 'dark'; theme(); save(); };
   $('help').onclick = helpDialog;
@@ -2302,7 +3277,7 @@ const ForgeEngine = (() => {
   $('clear-console').onclick = () => { view.logs = []; view.outputStart = view.vm.output.length; renderConsole(); };
   $('collapse-console').onclick = () => setCollapsed(!view.collapsed);
   $('export-assembly').onclick = () => {
-    if (view.program) download(baseName(model.file).replace(/\.[^.]+$/, '') + '.mips.asm', E.exported(view.program));
+    if (view.program) download(baseName(view.source).replace(/\.[^.]+$/, '') + '.mips.asm', E.exported(view.program));
   };
   $('program-input').onsubmit = event => {
     event.preventDefault();
@@ -2315,52 +3290,23 @@ const ForgeEngine = (() => {
       view.waiting = null;
       input.value = '';
       oneStep([value]);
-      if (resume && !view.vm.halted && view.phase !== 'Runtime error') run();
+      if (resume && !view.vm.halted && view.phase !== 'Runtime error') run(true);
     } catch (error) { toast(error.message); }
   };
-  function togglePanel(name) {
-    const workspace = q('.workspace');
-    if (matchMedia('(max-width: 800px)').matches) {
-      workspace.classList.remove(name === 'explorer' ? 'mobile-inspector' : 'mobile-explorer');
-      workspace.classList.toggle('mobile-' + name);
-    } else workspace.classList.toggle('hide-' + name);
-  }
-  $('toggle-explorer').onclick = () => togglePanel('explorer');
-  $('toggle-inspector').onclick = () => togglePanel('inspector');
-  code.addEventListener('scroll', syncScroll);
-  code.addEventListener('input', onEdit);
-  code.addEventListener('click', renderCursor);
-  code.addEventListener('keyup', renderCursor);
-  code.addEventListener('select', renderCursor);
-  code.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { code.blur(); $('console-tab').focus(); return; }
-    if (event.altKey && event.key.toLowerCase() === 'b') {
-      event.preventDefault();
-      togglePoint(code.value.slice(0, code.selectionStart).split('\n').length);
-    }
-    if (event.key !== 'Tab') return;
-    event.preventDefault();
-    const start = code.selectionStart, end = code.selectionEnd;
-    if (!event.shiftKey && start === end) {
-      code.setRangeText('    ', start, end, 'end');
-    } else {
-      const lineStart = start === 0 ? 0 : code.value.lastIndexOf('\n', start - 1) + 1;
-      const range = code.value.slice(lineStart, end);
-      const replacement = range.split('\n').map(line => event.shiftKey ? line.replace(/^(?: {1,4}|\t)/, '') : '    ' + line).join('\n');
-      code.setRangeText(replacement, lineStart, end, 'select');
-    }
-    onEdit();
-  });
   document.addEventListener('keydown', event => {
     if (dialog.open) return;
     const modifier = event.ctrlKey || event.metaKey;
     if (event.key === 'F5') { event.preventDefault(); run(); }
-    else if (event.key === 'F10') { event.preventDefault(); if (!view.running && !view.waiting) oneStep(); }
+    else if (event.key === 'F10') { event.preventDefault(); if (event.shiftKey) stepBack(); else if (!view.running && !view.waiting) oneStep(); }
     else if (modifier && event.shiftKey && event.key.toLowerCase() === 'b') { event.preventDefault(); assemble(); }
     else if (modifier && event.key.toLowerCase() === 's') { event.preventDefault(); saveNow(); toast(storageProblem ? 'Browser storage unavailable.' : 'Workspace saved.'); }
   });
   theme();
-  code.value = file().code;
+  loadEditor(0);
+  loadEditor(1);
+  wireLayout();
+  renderLayout();
+  renderPreferences();
   renderFiles();
   renderLanguages();
   renderReference();
