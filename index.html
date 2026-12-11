@@ -639,6 +639,16 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
 
 .reference-tabs { overflow: auto hidden; gap: 9px; flex-shrink: 0; }
 .reference-tabs button { white-space: nowrap; }
+#reference-search { padding: 6px 11px; border-bottom: 1px solid var(--edge); flex-shrink: 0; }
+#reference-filter { width: 100%; }
+#rule-step2 { border-top: 1px solid var(--edge); padding-top: 10px; }
+.second-operation-help { font-size: 12px; color: var(--muted); }
+#rule-calculation { margin-top: 5px; overflow-wrap: anywhere; }
+.shortcut-list { display: grid; gap: 5px; }
+.shortcut-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 29px; align-items: center; gap: 5px; }
+.shortcut-row [data-record] { min-width: 101px; font: 11px var(--mono); }
+.shortcut-row [aria-pressed="true"] { border-color: var(--mint); }
+#shortcut-status { min-height: 1.45em; margin-top: 8px; color: var(--muted); }
 .reference-categories { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:9px; }
 #program-input-label { overflow-wrap:anywhere; white-space:pre-wrap; }
 .hint-variants { display:grid; gap:3px; margin-top:7px; padding-top:6px; border-top:1px solid var(--edge); }
@@ -866,10 +876,11 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
         <div class="register-footer"><span>PC</span><code id="pc-value"></code><span class="register-read" id="reads"></span></div>
       </section>
       <section id="instructions-panel" class="reference dock-panel" aria-label="Instruction Set">
-        <div class="pane-head"><h2><span data-icon="book"></span> Instruction Set</h2><button id="full-reference" class="icon-btn" aria-label="Open instruction reference" title="Open instruction reference"><span data-icon="expand"></span></button></div>
+        <div class="pane-head"><h2><span data-icon="book"></span> Instruction Set</h2><div class="pane-actions"><button id="search-instructions" class="icon-btn" type="button" aria-label="Search instructions" title="Search instructions" aria-expanded="false" aria-controls="reference-search"><span data-icon="search"></span></button><button id="full-reference" class="icon-btn" aria-label="Open instruction reference" title="Open instruction reference"><span data-icon="expand"></span></button></div></div>
         <div class="reference-tabs" role="tablist" aria-label="Instruction categories">
           <button class="reference-tab active" id="custom-ref" role="tab" aria-selected="true">Custom <span id="custom-count"></span></button><button class="reference-tab" id="mips-ref" role="tab" aria-selected="false">Basic</button><button class="reference-tab" id="pseudo-ref" role="tab" aria-selected="false">Extended</button><button class="reference-tab" id="syscall-ref" role="tab" aria-selected="false">Syscalls</button>
         </div>
+        <div id="reference-search" hidden><input id="reference-filter" type="search" aria-label="Filter instructions" placeholder="Search this category"></div>
         <div id="instruction-list" class="instruction-list"></div>
         <div class="reference-footer"><button id="new-instruction" class="button outline-green"><span data-icon="plus"></span> New instruction</button></div>
       </section>
@@ -1688,6 +1699,19 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     negate: {name: 'Negate', symbol: '−', max: 1, help: 'Negate one input'},
     not: {name: 'Bitwise NOT', symbol: '~', max: 1, help: 'Invert every bit of one input'}
   };
+  const baseOperations = {
+    j:['target'], jal:['target'], jr:['src1'], jalr:['dest','src1'],
+    b:['target'], beq:['src1','src2','target'], bne:['src1','src2','target'],
+    beqz:['src1','target'], bnez:['src1','target'], blez:['src1','target'], bgtz:['src1','target'],
+    bltz:['src1','target'], bgez:['src1','target'], bltzal:['src1','target'], bgezal:['src1','target'],
+    blt:['src1','src2','target'], ble:['src1','src2','target'], bgt:['src1','src2','target'], bge:['src1','src2','target'],
+    slt:['dest','src1','src2'], sltu:['dest','src1','src2'], slti:['dest','src1','value'], sltiu:['dest','src1','value'],
+    sll:['dest','src1','shift'], srl:['dest','src1','shift'], sra:['dest','src1','shift'],
+    sllv:['dest','src1','src2'], srlv:['dest','src1','src2'], srav:['dest','src1','src2'],
+    lw:['dest','address'], lb:['dest','address'], lbu:['dest','address'], lh:['dest','address'], lhu:['dest','address'],
+    sw:['src1','address'], sb:['src1','address'], sh:['src1','address'],
+    li:['dest','value'], la:['dest','label'], move:['dest','src1'], nop:[], syscall:[]
+  };
   const own = (object, key) => Object.hasOwn(object, key);
   const hex = (value) => '0x' + (value >>> 0).toString(16).padStart(8, '0');
   function integer(source, min = -2147483648, max = 4294967295) {
@@ -1705,25 +1729,28 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     throw Error('Unknown register “' + source + '”. Use a name like $t0 or a number like $8.');
   }
   function sample(operand) {
-    return operand === 'dest' ? '$t0' : operand === 'value' ? '5' : '$t' + operand.slice(3);
+    if (operand.startsWith('src')) {
+      const index = Number(operand.slice(3));
+      return index <= 9 ? '$t' + index : '$s' + (index - 10);
+    }
+    return {dest:'$t0', value:'5', value2:'10', shift:'2', target:'target', label:'label', address:'4($sp)'}[operand];
   }
   function rolesFor(rule) {
-    const count = operations[rule.operation].max === 1 || rule.mode !== 'registers' ? 1 : rule.count;
-    return ['dest', ...Array.from({length: count}, (_, i) => 'src' + (i + 1)), ...(rule.mode === 'immediate' ? ['value'] : [])];
+    if (rule.alias) return [...baseOperations[rule.alias]];
+    const count = rule.count + (rule.then ? rule.then.count - 1 : 0);
+    return ['dest', ...Array.from({length: count}, (_, i) => 'src' + (i + 1)),
+      ...(rule.mode === 'immediate' ? ['value'] : []), ...(rule.then?.mode === 'immediate' ? ['value2'] : [])];
   }
   function orderFor(rule, language) {
     const roles = rolesFor(rule);
     if (rule.order?.length === roles.length && new Set(rule.order).size === roles.length && rule.order.every(role => roles.includes(role))) return rule.order;
-    return language.order === 'last' ? [...roles.slice(1), 'dest'] : roles;
+    return language.order === 'last' && roles[0] === 'dest' ? [...roles.slice(1), 'dest'] : roles;
   }
   const separators = {comma: ', ', space: ' ', pipe: ' | '};
   function syntax(rule, language) {
-    return rule.name + ' ' + orderFor(rule, language).map(sample).join(separators[language.separator]);
+    return [rule.name, orderFor(rule, language).map(sample).join(separators[language.separator])].filter(Boolean).join(' ');
   }
-  function validateRule(rule, otherNames = [], allowStandard = false) {
-    const name = String(rule.name ?? '').trim().toLowerCase();
-    if (!idPattern.test(name) || name.length > 28) throw Error('Use an instruction name of 1–28 letters, digits, underscores or periods, starting with a letter or underscore.');
-    if ((!allowStandard && standard.includes(name)) || otherNames.includes(name)) throw Error('“' + name + '” is already an instruction.');
+  function validateOperation(rule) {
     const operation = rule.operation;
     if (!own(operations, operation)) throw Error('Select an operation.');
     const unary = operations[operation].max === 1;
@@ -1733,8 +1760,22 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const constant = mode === 'fixed' ? integer(rule.constant) | 0 : 0;
     if (operation === 'power' && mode === 'fixed' && constant < 0) throw Error('The exponent must be nonnegative.');
     if (['divide', 'remainder'].includes(operation) && mode === 'fixed' && constant === 0) throw Error('The divisor must be nonzero.');
+    return {operation, mode, count, constant};
+  }
+  function validateRule(rule, otherNames = [], allowStandard = false) {
+    const name = String(rule.name ?? '').trim().toLowerCase();
+    if (!idPattern.test(name) || name.length > 28) throw Error('Use an instruction name of 1–28 letters, digits, underscores or periods, starting with a letter or underscore.');
+    if ((!allowStandard && standard.includes(name)) || otherNames.includes(name)) throw Error('“' + name + '” is already an instruction.');
     const description = typeof rule.description === 'string' ? rule.description.trim().slice(0, 150) : '';
-    const result = {name, operation, mode, count, constant, description};
+    const result = {name, description};
+    if (rule.alias != null) {
+      if (!own(baseOperations, rule.alias)) throw Error('Select a MIPS instruction to rename.');
+      if (rule.then != null) throw Error('Use two math operations to combine them into one instruction.');
+      result.alias = rule.alias;
+    } else {
+      Object.assign(result, validateOperation(rule));
+      if (rule.then != null) Object.assign(result, {then:validateOperation(rule.then)});
+    }
     const roles = rolesFor(result);
     if (rule.order != null) {
       if (!Array.isArray(rule.order) || rule.order.length !== roles.length || new Set(rule.order).size !== roles.length || !rule.order.every(role => roles.includes(role))) throw Error('The operand order does not match the selected inputs.');
@@ -1831,17 +1872,28 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     function custom(rule, dialect, operands) {
       const order = orderFor(rule, dialect);
       if (operands.length !== order.length) throw Error('Expected ' + order.length + ' operands. Example: ' + syntax(rule, dialect));
+      if (rule.alias) {
+        const byRole = Object.fromEntries(order.map((role, index) => [role,operands[index]]));
+        return regular(rule.alias, baseOperations[rule.alias].map(role => byRole[role]).join(', '));
+      }
       const inputs = Object.fromEntries(order.map((role, i) => {
-        const value = role === 'value' ? integer(operands[i]) | 0 : reg(operands[i]);
-        if (role !== 'value' && scratch.has(value)) throw Error('$at, $k0 and $k1 are reserved scratch registers for custom instructions.');
+        const immediate = role === 'value' || role === 'value2';
+        const value = immediate ? integer(operands[i]) | 0 : reg(operands[i]);
+        if (!immediate && scratch.has(value)) throw Error('$at, $k0 and $k1 are reserved scratch registers for custom instructions.');
         return [role, value];
       }));
-      const dest = inputs.dest;
-      const first = inputs.src1;
-      const op = rule.operation;
-      let others = Array.from({length: rule.count - 1}, (_, i) => inputs['src' + (i + 2)]);
-      if (rule.mode !== 'registers') {
-        const value = rule.mode === 'fixed' ? rule.constant : inputs.value;
+      const emitStep = (step, dest, first, nextSource, immediate) => {
+        const others = Array.from({length:step.count - 1}, (_, i) => inputs['src' + (nextSource + i)]);
+        lowerMath(step.operation, dest, first, others, step.mode === 'fixed' ? step.constant : immediate);
+      };
+      if (rule.then) {
+        // Keep the intermediate in $k0 so the destination can alias any original source.
+        emitStep(rule, 26, inputs.src1, 2, inputs.value);
+        emitStep(rule.then, inputs.dest, 26, rule.count + 1, inputs.value2);
+      } else emitStep(rule, inputs.dest, inputs.src1, 2, inputs.value);
+    }
+    function lowerMath(op, dest, first, others, value) {
+      if (value !== undefined) {
         if (op === 'power' && value < 0) throw Error('The exponent must be nonnegative.');
         if (['divide', 'remainder'].includes(op) && value === 0) throw Error('The divisor must be nonzero.');
         if (op === 'add' && value >= -32768 && value <= 32767) return emit('addiu', dest, first, value);
@@ -1855,14 +1907,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (op === 'negate') return emit('subu', dest, 0, first);
       if (op === 'not') return emit('nor', dest, first, 0);
       if (op === 'absolute') {
-        emit('sra', 26, first, 31);
-        emit('xor', 27, first, 26);
-        return emit('subu', dest, 27, 26);
+        emit('sra', 1, first, 31);
+        emit('xor', 27, first, 1);
+        return emit('subu', dest, 27, 1);
       }
       if (op === 'divide' || op === 'remainder') {
         const valid = newLabel();
         emit('bne', second, 0, valid);
         emit('break');
+        machine.at(-1).mathFault = 'Division by zero.';
         here(valid);
         emit('div', first, second);
         return emit(op === 'divide' ? 'mflo' : 'mfhi', dest);
@@ -1873,20 +1926,34 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         if (second !== 27) copy(27, second);
         emit('bgez', 27, valid);
         emit('break');
+        machine.at(-1).mathFault = 'The exponent must be nonnegative.';
         here(valid);
         load(1, 1);
         here(loop);
         emit('beq', 27, 0, done);
-        // Shifting the low bit into the sign bit tests it without disturbing the exponent.
-        emit('sll', dest || 26, 27, 31);
         if (dest === 0) {
           // The zero destination discards the result. The exponent check above still applies.
           here(done);
           return emit('sll', 0, 0, 0);
         }
-        emit('bgez', dest, even);
-        emit('mul', 1, 1, 26);
-        here(even);
+        if (dest === 26) {
+          // All three scratch registers are in use. Save the accumulator while testing parity.
+          const square = newLabel();
+          emit('mthi', 1);
+          emit('andi', 1, 27, 1);
+          emit('beq', 1, 0, even);
+          emit('mfhi', 1);
+          emit('mul', 1, 1, 26);
+          emit('beq', 0, 0, square);
+          here(even);
+          emit('mfhi', 1);
+          here(square);
+        } else {
+          emit('sll', dest, 27, 31);
+          emit('bgez', dest, even);
+          emit('mul', 1, 1, 26);
+          here(even);
+        }
         emit('mul', 26, 26, 26);
         emit('srl', 27, 27, 1);
         emit('beq', 0, 0, loop);
@@ -2010,7 +2077,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       }
       if (!standard.includes(op) && !matches.length) throw Error('Unknown instruction “' + op + '” for ' + languageNames + '.');
       const alias = matches[0];
-      source = {line: i + 1, text: body, op, start: machine.length, end: 0, custom: Boolean(alias), operation: alias?.rule.operation};
+      source = {line: i + 1, text: body, op, start: machine.length, end: 0, custom: Boolean(alias)};
       if (alias) custom(alias.rule, alias.dialect, split(tail, alias.dialect.separator));
       else regular(op, tail);
       source.end = machine.length;
@@ -2645,10 +2712,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       case 'j': jump(a); break;
       case 'jal': jump(a); set(31, item.address + 4); break;
       case 'jr': jump(get(a)); break;
-      case 'break': {
-        const operation = item.source.operation;
-        throw new CpuFault(operation === 'power' ? 'The exponent must be nonnegative.' : operation ? 'Division by zero.' : 'The program executed break' + (a === undefined ? '.' : ' ' + a + '.'), 9);
-      }
+      case 'break': throw new CpuFault(item.mathFault ?? ('The program executed break' + (a === undefined ? '.' : ' ' + a + '.')), 9);
       case 'syscall': syscall(state, effects, input, get, set); break;
       default: additionalInstruction(state, item, effects, get, set, jump, address);
     }
@@ -2780,7 +2844,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
     return lines.join('\n') + '\n';
   }
-  return {TEXT, DATA, names, operations, standard, standardSyntax, standardOperands, instructionForms, descriptions, basicCatalog, extendedCatalog, syscallCatalog: mars_syscalls, syscallDescriptions, programFiles, realNumber, systemNames, valueOfRegister, validateLanguage, validateRule, rolesFor, orderFor, syntax, separators, commentAt, integer, hex, assemble, reset, step, stepBack, InputNeeded, exported};
+  return {TEXT, DATA, names, operations, baseOperations, standard, standardSyntax, standardOperands, instructionForms, descriptions, basicCatalog, extendedCatalog, syscallCatalog: mars_syscalls, syscallDescriptions, programFiles, realNumber, systemNames, valueOfRegister, validateLanguage, validateRule, rolesFor, orderFor, syntax, separators, commentAt, integer, hex, assemble, reset, step, stepBack, InputNeeded, exported};
 })();
 
 </script>
@@ -2790,6 +2854,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   const $ = id => document.getElementById(id);
   const q = selector => document.querySelector(selector);
   const iconPaths = {
+    search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
     chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m6-3v3m3 3h3m-3 6h3M9 18v3m6-3v3M3 9h3m-3 6h3"/><rect x="10" y="10" width="4" height="4" rx=".6"/>',
     files: '<path d="M15 2H6a2 2 0 0 0-2 2v14M18 6H9a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2Z"/><path d="M11 11h5m-5 4h5"/>',
     file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M9 12l-2 2 2 2m6-4 2 2-2 2"/>',
@@ -2887,7 +2952,111 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     size: {left:214, right:285, top:185, bottom:184}, weights: {}
   });
   const emptyGroup = () => ({file:null, tabs:[], preview:null});
-  const defaultPrefs = () => ({guides: true, hints: true, speed: 'max'});
+  const shortcutCommands = {
+    ...Object.fromEntries(Object.entries(panelNames).map(([id,label]) => [id, 'Open ' + label])),
+    instruction:'New instruction in a language',
+    close:'Close active file'
+  };
+  const defaultShortcuts = {
+    explorer:'Ctrl+Alt+1', 'languages-panel':'Ctrl+Alt+2', bottom:'Ctrl+Alt+3',
+    'registers-panel':'Ctrl+Alt+4', 'instructions-panel':'Ctrl+Alt+5',
+    instruction:'Ctrl+Alt+I', close:'Ctrl+Alt+W'
+  };
+  const shortcutKey = /^(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Arrow(?:Up|Down|Left|Right)|Backslash|Backspace|Delete|Enter|Space|Home|End|PageUp|PageDown|Insert)$/;
+  const shortcutModifiers = ['Ctrl','Alt','Shift','Meta'];
+  const reservedShortcuts = new Set(['F2','F5','F10','Shift+F10','Alt+B',
+    ...['Ctrl','Meta'].flatMap(key => ['Shift+B','S','Backslash','Space','Enter'].map(tail => key + '+' + tail))]);
+  function validShortcut(binding) {
+    if (typeof binding !== 'string' || reservedShortcuts.has(binding)) return false;
+    const parts = binding.split('+');
+    const key = parts.pop();
+    return shortcutKey.test(key) && (parts.length ? shortcutModifiers.filter(part => parts.includes(part)).join('+') === parts.join('+') :
+      /^F\d+$/.test(key));
+  }
+  function readShortcuts(stored) {
+    const shortcuts = {};
+    for (const [id, fallback] of Object.entries(defaultShortcuts)) {
+      const candidate = stored?.[id];
+      const binding = candidate === '' || validShortcut(candidate) ? candidate : fallback;
+      shortcuts[id] = Object.values(shortcuts).includes(binding) ? '' : binding;
+    }
+    return shortcuts;
+  }
+  function shortcutFrom(event) {
+    if (event.isComposing || event.getModifierState('AltGraph')) return '';
+    const modifiers = shortcutModifiers.filter((_, i) => [event.ctrlKey,event.altKey,event.shiftKey,event.metaKey][i]);
+    const physical = event.code.match(/^(?:Key([A-Z])|Digit([0-9]))$/);
+    const key = physical?.[1] || physical?.[2] || (['Space','Backslash'].includes(event.code) ? event.code : event.key);
+    return [...modifiers,key].join('+');
+  }
+  function shortcutSettings() {
+    showDialog('Keyboard shortcuts','keyboard',
+      '<p class="dialog-copy">Select a shortcut and press the new key combination. A browser or operating system may reserve some combinations.</p><div class="shortcut-list">' +
+      Object.entries(shortcutCommands).map(([id,label]) => '<div class="shortcut-row"><span>' + esc(label) + '</span>' +
+        '<button type="button" class="button secondary" data-record="' + id + '" aria-label="Change shortcut for ' + esc(label) + '"></button>' +
+        iconButton('x','Clear shortcut for ' + label,'data-clear-shortcut="' + id + '"') + '</div>').join('') + '</div>' +
+      '<p id="shortcut-status" role="status"></p><div class="dialog-actions">' +
+      action('Restore defaults','quiet','type="button" id="reset-shortcuts"') + spacer +
+      action('Back to settings','secondary','type="button" id="back-to-settings"') + action('Done','primary','type="button" data-cancel') + '</div>');
+    const status = $('shortcut-status');
+    const buttons = [...$('dialog-body').querySelectorAll('[data-record]')];
+    let recording = null;
+    function refresh(message = '') {
+      for (const button of buttons) {
+        button.textContent = button === recording ? 'Press keys…' : model.prefs.shortcuts[button.dataset.record] || 'Unassigned';
+        button.setAttribute('aria-pressed',button === recording);
+      }
+      status.textContent = message;
+    }
+    for (const button of buttons) {
+      const id = button.dataset.record;
+      button.onclick = () => { recording = button; refresh('Press the new shortcut or Escape to cancel.'); };
+      button.onblur = () => {
+        if (button !== recording) return;
+        recording = null;
+        refresh();
+      };
+      button.onkeydown = event => {
+        if (recording !== button || event.key === 'Tab') return;
+        event.preventDefault();
+        if (event.key === 'Escape') { recording = null; refresh('Shortcut capture canceled.'); return; }
+        if (['Control','Alt','Shift','Meta','AltGraph'].includes(event.key) || event.repeat || event.isComposing) return;
+        const binding = shortcutFrom(event);
+        if (reservedShortcuts.has(binding)) { refresh('That shortcut is already used by MIPS Maker.'); return; }
+        if (!validShortcut(binding)) { refresh('Use a modifier with a key, or a function key.'); return; }
+        const other = Object.keys(shortcutCommands).find(key => key !== id && model.prefs.shortcuts[key] === binding);
+        if (other) { refresh(binding + ' is already assigned to ' + shortcutCommands[other] + '.'); return; }
+        model.prefs.shortcuts[id] = binding;
+        recording = null;
+        refresh('Shortcut saved.');
+        save();
+      };
+    }
+    for (const button of $('dialog-body').querySelectorAll('[data-clear-shortcut]')) button.onclick = () => {
+      model.prefs.shortcuts[button.dataset.clearShortcut] = '';
+      refresh('Shortcut cleared.');
+      save();
+    };
+    $('reset-shortcuts').onclick = () => { model.prefs.shortcuts = {...defaultShortcuts}; refresh('Default shortcuts restored.'); save(); };
+    $('back-to-settings').onclick = preferences;
+    refresh();
+  }
+  function runShortcut(event) {
+    if (event.defaultPrevented) return false;
+    const binding = shortcutFrom(event);
+    if (!binding) return false;
+    const id = Object.keys(shortcutCommands).find(id => model.prefs.shortcuts[id] === binding);
+    if (!id) return false;
+    event.preventDefault();
+    if (event.repeat) return true;
+    if (id === 'instruction') chooseInstructionLanguage();
+    else if (id === 'close') {
+      const current = file();
+      if (current) closeFile(current.name,model.activeGroup);
+    } else revealPanel(id);
+    return true;
+  }
+  const defaultPrefs = () => ({guides:true, hints:true, speed:'max', shortcuts:{...defaultShortcuts}});
   const initial = () => ({
     languages: [{...BASE, id: 'forge', name: 'Forge Assembly', rules: demoRules}],
     language: 'forge',
@@ -2944,6 +3113,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (typeof value.prefs?.guides === 'boolean') prefs.guides = value.prefs.guides;
       prefs.hints = value.prefs?.hints !== false;
       if (['1','5','15','30','60'].includes(value.prefs?.speed)) prefs.speed = value.prefs.speed;
+      prefs.shortcuts = readShortcuts(value.prefs?.shortcuts);
       model = {
         files, languages, groups: [first, second], split, prefs,
         layout: loadLayout(value.layout, defaultLayout()), executeLayout: loadLayout(value.executeLayout, defaultExecuteLayout()),
@@ -3288,9 +3458,21 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       $('last-step-detail').title = $('last-step-detail').textContent;
     }
   }
-  const operandName = role => ({dest: 'Destination', value: 'Immediate'}[role] || 'Source ' + role.slice(3));
+  const operandName = role => ({dest:'Destination', value:'Immediate', value2:'Second-step immediate', target:'Branch target',
+    address:'Memory address', shift:'Shift amount', label:'Label'}[role] || 'Source ' + role.slice(3));
+  function combinedCalculation(rule) {
+    const call = (step, sources, immediate) => {
+      if (step.mode !== 'registers') sources.push(step.mode === 'fixed' ? (step.constant || '0') : immediate);
+      return E.operations[step.operation].name + '(' + sources.join(', ') + ')';
+    };
+    const first = call(rule, Array.from({length:rule.count}, (_, i) => 'Source ' + (i + 1)), 'Immediate');
+    const second = Array.from({length:rule.then.count - 1}, (_, i) => 'Source ' + (i + rule.count + 1));
+    return call(rule.then, [first, ...second], 'Second-step immediate');
+  }
   function ruleDescription(rule) {
     if (rule.description) return rule.description;
+    if (rule.alias) return E.descriptions[rule.alias];
+    if (rule.then) return combinedCalculation(rule);
     const label = E.operations[rule.operation];
     return label.help + (rule.mode === 'fixed' ? ' (fixed value ' + rule.constant + ')' : rule.mode === 'registers' && rule.count > 2 ? ' (' + rule.count + ' sources)' : '') + '.';
   }
@@ -3302,7 +3484,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const lang = language();
     if (view.reference === 'custom') return lang.rules.map(rule => ({
       name:rule.name, description:ruleDescription(rule), example:E.syntax(rule,lang), custom:true,
-      tags:E.operations[rule.operation].name
+      tags:rule.alias || [E.operations[rule.operation].name, E.operations[rule.then?.operation]?.name].filter(Boolean).join(' ')
     }));
     if (view.reference === 'syscalls') return E.syscallCatalog.map(([id,name]) => ({
       name:id + ' · ' + name, description:E.syscallDescriptions[id], example:'li $v0, ' + id + ' / syscall',
@@ -3322,8 +3504,18 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       $(id).classList.toggle('active', key === view.reference);
       $(id).setAttribute('aria-selected', key === view.reference);
     }
-    $('instruction-list').innerHTML = referenceEntries().map(card).join('') || '<p class="empty">' + (lang.id === BASE.id ? 'Create a language to define your own instructions.' : 'Add an instruction to start defining this language.') + '</p>';
+    renderReferenceList();
     $('new-instruction').innerHTML = symbol('plus') + (lang.id === BASE.id ? ' New language' : ' New instruction');
+  }
+  function matchesReference(entries, query) {
+    const needle = query.trim().toLowerCase();
+    return needle ? entries.filter(item => [item.name,item.example,item.description,item.tags].join(' ').toLowerCase().includes(needle)) : entries;
+  }
+  function renderReferenceList() {
+    const query = $('reference-filter').value;
+    $('instruction-list').innerHTML = matchesReference(referenceEntries(),query).map(card).join('') ||
+      '<p class="empty">' + (query.trim() ? 'No results in this category.' : language() === BASE ?
+        'Create a language to define your own instructions.' : 'Add an instruction to start defining this language.') + '</p>';
   }
   function renderPhase() {
     const state = $('run-state');
@@ -4107,49 +4299,91 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   function ruleDialog(name = '', lang = language()) {
     if (lang.id === BASE.id) { languageDialog(); return; }
     const existing = lang.rules.find(rule => rule.name === name);
-    const defaults = existing || {name: '', operation: 'add', mode: 'fixed', count: 3, constant: 5, description: ''};
-    let customOrder = defaults.order ? [...defaults.order] : null;
+    const defaultStep = {operation:'add', mode:'fixed', count:1, constant:5};
+    const initialType = existing?.alias ? 'alias' : existing?.then ? 'combine' : 'single';
+    let customOrder = existing?.order ? [...existing.order] : null;
+    const operationChoices = Object.entries(E.operations).map(([value, op]) => [value, op.name + '  ' + op.symbol]);
+    function stepFields(step, second = false) {
+      const suffix = second ? '2' : '';
+      const shortInputs = second ? ['Additional registers','Fixed value','Immediate in code'] :
+        ['Multiple registers','Register + fixed value','Register + immediate in code'];
+      return '<div id="rule-step' + suffix + '" class="form-grid full"' + (second ? ' hidden' : '') + '>' +
+        (second ? '<p class="second-operation-help full">The second operation uses the first result as its first input.</p>' : '') +
+        '<label class="field">' + (second ? 'Second operation' : 'Operation') + '<select name="operation' + suffix + '" class="field-input" aria-label="' + (second ? 'Second operation' : 'Operation') + '">' + options(operationChoices, step.operation) + '</select></label>' +
+        '<label id="mode-field' + suffix + '" class="field">' + (second ? 'Second input type' : 'Inputs') + '<select name="mode' + suffix + '" class="field-input" aria-label="' + (second ? 'Second input type' : 'Inputs') + '">' +
+        options(['registers','fixed','immediate'].map((value, i) => [value, shortInputs[i]]), step.mode) + '</select></label>' +
+        '<label id="amount-field' + suffix + '" class="field"><span id="amount-label' + suffix + '">Fixed value</span><input name="amount' + suffix + '" autocomplete="off" value="' +
+        esc(step.constant ?? 5) + '"><small id="amount-help' + suffix + '"></small></label>' +
+        '<label id="count-field' + suffix + '" class="field" hidden>' + (second ? 'Additional source registers' : 'Source registers') + '<input name="count' + suffix + '" type="number" ' +
+        'min="' + (second ? 1 : 2) + '" value="' + (step.mode === 'registers' && step.count > 1 ? step.count - Number(second) : second ? 1 : 3) + '"><small id="count-help' + suffix + '"></small></label></div>';
+    }
     showDialog(existing ? 'Edit ' + existing.name : 'New instruction', 'braces',
-      '<p class="dialog-copy">Define an operation and its syntax for ' + esc(lang.name) + '.</p><form id="rule-form" novalidate><div class="form-grid">' +
-      '<label class="field">Instruction name<input name="instruction" maxlength="28" placeholder="whatever" value="' + esc(defaults.name) + '" required></label>' +
-      '<label class="field">Operation<select name="operation" class="field-input">' + options(Object.entries(E.operations).map(([value, op]) => [value, op.name + '  ' + op.symbol]), defaults.operation) + '</select></label>' +
-      '<label id="mode-field" class="field">Inputs<select name="mode" class="field-input" aria-label="Inputs">' + options([['fixed', 'Register + fixed value'], ['registers', 'Multiple registers'], ['immediate', 'Register + immediate in code']], defaults.mode) + '</select></label>' +
-      '<label id="amount-field" class="field"><span id="amount-label">Amount to add</span><input name="amount" autocomplete="off" value="' + esc(defaults.constant || (existing ? 0 : 5)) + '"><small id="amount-help">Examples: 3, 55, −4 or 0x10.</small></label>' +
-      '<label id="count-field" class="field" hidden>Source registers<input name="count" type="number" min="2" max="8" value="' + (defaults.count >= 2 ? defaults.count : 3) + '"><small id="count-help"></small></label>' +
-      '<div class="full"><div class="order-title"><span>Operand order</span><button class="small-link" type="button" id="default-order">Use language default</button></div><ol class="order-list" id="order-list"></ol></div>' +
-      '<label class="field full">Description <small>Optional</small><input name="description" maxlength="150" value="' + esc(defaults.description) + '" placeholder="What this instruction does"></label></div>' +
-      '<div class="syntax-preview"><small>Syntax preview</small><code id="rule-preview"></code></div>' + formError + '<div class="dialog-actions">' +
+      '<p class="dialog-copy">Define an instruction for ' + esc(lang.name) + '.</p><form id="rule-form" novalidate><div class="form-grid">' +
+      '<label class="field">Instruction name<input name="instruction" maxlength="28" placeholder="whatever" value="' + esc(existing?.name ?? '') + '" required></label>' +
+      '<label class="field">Instruction type<select name="type" class="field-input" aria-label="Instruction type">' +
+      options([['single','Single operation'],['combine','Combine two operations'],['alias','Rename a MIPS instruction']], initialType) + '</select></label>' +
+      '<label id="alias-field" class="field full" hidden>MIPS instruction<select name="alias" class="field-input" aria-label="MIPS instruction">' +
+      options(Object.keys(E.baseOperations).sort().map(op => [op, E.standardSyntax(op)]), existing?.alias ?? 'j') + '</select></label>' +
+      stepFields(existing?.operation ? existing : defaultStep) + stepFields(existing?.then ?? {...defaultStep,mode:'registers',count:2}, true) +
+      '<div class="full" id="rule-order"><div class="order-title"><span>Operand order</span><button class="small-link" type="button" id="default-order">Use language default</button></div><ol class="order-list" id="order-list"></ol></div>' +
+      '<label class="field full">Description <small>Optional</small><input name="description" maxlength="150" value="' + esc(existing?.description ?? '') + '" placeholder="What this instruction does"></label></div>' +
+      '<div class="syntax-preview"><small>Syntax preview</small><code id="rule-preview"></code><small id="rule-calculation" hidden></small></div>' + formError + '<div class="dialog-actions">' +
       (existing ? action('Delete instruction', 'danger', 'id="delete-rule" type="button"') : '') + spacer + cancel() + action(existing ? 'Save instruction' : 'Create instruction', 'primary', 'type="submit"') + '</div></form>');
     const form = $('rule-form');
-    const current = () => {
-      const operation = form.elements.operation.value;
+    function stepValues(second, rawCount) {
+      const suffix = second ? '2' : '';
+      const operation = form.elements['operation' + suffix].value;
       const max = E.operations[operation].max;
-      const mode = max === 1 ? 'registers' : form.elements.mode.value;
-      const count = max === 1 || mode !== 'registers' ? 1 : Math.min(max, Math.max(2, Number(form.elements.count.value) || 2));
-      return {name: form.elements.instruction.value.trim().toLowerCase(), operation, mode, count, constant: form.elements.amount.value, description: form.elements.description.value};
-    };
-    function preview({adjustCount = false} = {}) {
+      const mode = max === 1 ? 'registers' : form.elements['mode' + suffix].value;
+      const countField = form.elements['count' + suffix];
+      const count = max === 1 || mode !== 'registers' ? 1 : rawCount ?
+        (second && countField.value !== '' ? Number(countField.value) + 1 : countField.value) :
+        Math.min(max, Math.max(2, Math.trunc(Number(countField.value)) + Number(second) || 2));
+      return {operation, mode, count, constant:form.elements['amount' + suffix].value};
+    }
+    function current(rawCount = false) {
+      const draft = {name:form.elements.instruction.value.trim().toLowerCase(), description:form.elements.description.value};
+      const type = form.elements.type.value;
+      if (type === 'alias') return {...draft, alias:form.elements.alias.value};
+      Object.assign(draft,stepValues(false,rawCount));
+      if (type === 'combine') draft.then = stepValues(true,rawCount);
+      return draft;
+    }
+    function updateStepFields(step, second, changedField) {
+      const suffix = second ? '2' : '';
+      const max = E.operations[step.operation].max;
+      const countField = form.elements['count' + suffix];
+      countField.max = max - Number(second);
+      $('mode-field' + suffix).hidden = max === 1;
+      $('amount-field' + suffix).hidden = step.mode !== 'fixed';
+      $('count-field' + suffix).hidden = step.mode !== 'registers' || max === 1;
+      $('amount-label' + suffix).textContent = ({add:'Amount to add', subtract:'Amount to subtract', multiply:'Multiplier', divide:'Divisor', remainder:'Divisor', power:'Exponent', minimum:'Value to compare', maximum:'Value to compare'})[step.operation] || 'Fixed value';
+      $('amount-help' + suffix).textContent = step.operation === 'power' ? 'Use a nonnegative integer.' : 'Examples: 3, 55, -4 or 0x10.';
+      $('count-help' + suffix).textContent = 'Choose ' + countField.min + '–' + countField.max + ' registers.';
+      if (step.mode === 'registers' && max > 1 && ['operation' + suffix,'mode' + suffix].includes(changedField)) countField.value = step.count - Number(second);
+    }
+    function preview(changedField = '') {
       const draft = current();
-      const op = E.operations[draft.operation];
-      $('mode-field').hidden = op.max === 1;
-      $('amount-field').hidden = draft.mode !== 'fixed';
-      $('count-field').hidden = draft.mode !== 'registers' || op.max <= 1;
-      $('amount-label').textContent = ({add:'Amount to add', subtract:'Amount to subtract', multiply:'Multiplier', divide:'Divisor', remainder:'Divisor', power:'Exponent', minimum:'Value to compare', maximum:'Value to compare'})[draft.operation] || 'Fixed value';
-      $('amount-help').textContent = draft.operation === 'power' ? 'Use a nonnegative integer.' : 'Examples: 3, 55, -4 or 0x10.';
-      $('count-help').textContent = 'Choose 2–' + op.max + ' source registers.';
-      form.elements.count.max = op.max;
-      if (adjustCount && draft.mode === 'registers' && op.max > 1) form.elements.count.value = draft.count;
+      $('alias-field').hidden = !draft.alias;
+      $('rule-step').hidden = Boolean(draft.alias);
+      $('rule-step2').hidden = !draft.then;
+      if (!draft.alias) updateStepFields(draft,false,changedField);
+      if (draft.then) updateStepFields(draft.then,true,changedField);
       const roles = E.rolesFor(draft);
       if (customOrder && (customOrder.length !== roles.length || customOrder.some(role => !roles.includes(role)))) customOrder = null;
       draft.order = customOrder;
       const order = E.orderFor(draft, lang);
+      $('rule-order').hidden = order.length < 2;
       $('order-list').innerHTML = order.map((role, i) => '<li>' + operandName(role) +
         iconButton('chevron-left', 'Move ' + operandName(role) + ' left', 'data-shift="-1" data-role-index="' + i + '"' + (i ? '' : ' disabled')) +
         iconButton('chevron-right', 'Move ' + operandName(role) + ' right', 'data-shift="1" data-role-index="' + i + '"' + (i < order.length - 1 ? '' : ' disabled')) + '</li>').join('');
       $('default-order').disabled = !customOrder;
-      $('rule-preview').textContent = E.syntax({...draft, name: draft.name || 'whatever'}, lang);
+      $('rule-preview').textContent = E.syntax({...draft, name:draft.name || 'whatever'}, lang);
+      const calculation = $('rule-calculation');
+      calculation.hidden = !draft.then && !draft.alias;
+      calculation.textContent = draft.then ? combinedCalculation(draft) : draft.alias ? E.descriptions[draft.alias] : '';
     }
-    form.oninput = event => { preview({adjustCount: ['operation', 'mode'].includes(event.target.name)}); };
+    form.oninput = event => preview(event.target.name);
     $('default-order').onclick = () => { customOrder = null; preview(); };
     $('order-list').onclick = event => {
       const button = event.target.closest('[data-shift]');
@@ -4166,10 +4400,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     form.onsubmit = event => {
       event.preventDefault();
       try {
-        const draft = current();
+        const draft = current(true);
         if (!existing && lang.rules.length >= 250) throw Error('This language already has 250 custom instructions.');
-        const operandCount = draft.mode === 'registers' && E.operations[draft.operation].max > 1 ? form.elements.count.value : draft.count;
-        const rule = E.validateRule({...draft, count: operandCount, order: customOrder}, lang.rules.filter(rule => rule !== existing).map(rule => rule.name), Boolean(existing && existing.name === draft.name));
+        const rule = E.validateRule({...draft, order: customOrder}, lang.rules.filter(rule => rule !== existing).map(rule => rule.name), Boolean(existing && existing.name === draft.name));
         if (existing) lang.rules = lang.rules.map(item => item === existing ? rule : item);
         else lang.rules.push(rule);
         if (lang === language()) view.reference = 'custom';
@@ -4300,6 +4533,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         if (!inChoices && document.activeElement === newLanguage) expandChoices(false);
       }
     });
+    return () => { openMenu(); newInstruction.click(); };
   }
   function referenceDialog() {
     const lang = language();
@@ -4312,9 +4546,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       (custom ? '<div class="dialog-actions">' + spacer + action(lang.id === BASE.id ? 'New language' : 'New instruction', 'primary', 'id="dialog-new-rule" type="button"') + '</div>' : ''));
     const search = $('search-reference');
     const render = () => {
-      const needle = search.value.trim().toLowerCase();
-      const items = entries.filter(item => [item.name,item.example,item.description,item.tags].join(' ').toLowerCase().includes(needle));
-      $('dialog-reference').innerHTML = items.map(card).join('') || '<p class="empty">' + (needle ? 'No results match your search.' : 'This language has no custom instructions.') + '</p>';
+      const items = matchesReference(entries,search.value);
+      $('dialog-reference').innerHTML = items.map(card).join('') || '<p class="empty">' + (search.value.trim() ? 'No results match your search.' : 'This language has no custom instructions.') + '</p>';
     };
     search.oninput = render;
     $('dialog-body').querySelectorAll('[data-ref-category]').forEach(button => button.onclick = () => {
@@ -4763,7 +4996,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       '<div class="preference-fields"><label class="check-field"><input id="pref-guides" type="checkbox"' + (model.prefs.guides ? ' checked' : '') + '> Show indentation guides</label>' +
       '<label class="check-field"><input id="pref-hints" type="checkbox"' + (model.prefs.hints ? ' checked' : '') + '> Show instruction help while typing</label>' +
       '<label class="field">Theme<select id="pref-theme" class="field-input">' + options([['dark','Dark'],['light','Light']], model.theme) + '</select></label></div>' +
-      '<div class="dialog-actions">' + spacer + action('Done', 'primary', 'type="button" data-cancel') + '</div>');
+      '<div class="dialog-actions">' + action('Keyboard shortcuts', 'secondary', 'type="button" id="edit-shortcuts"') + spacer + action('Done', 'primary', 'type="button" data-cancel') + '</div>');
+    $('edit-shortcuts').onclick = shortcutSettings;
     const flags = {guides:'guides', hints:'hints'};
     for (const [control, pref] of Object.entries(flags)) {
       $('pref-' + control).onchange = event => {
@@ -4847,6 +5081,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     rd:['Destination register','Register that receives the result.'], rt:['Register','Choose a MIPS register such as $t0.'],
     rs:['Source register','Register to read.'], dest:['Destination register','Register that receives the result.'],
     src1:['Source register 1','First register to read.'], value:['Immediate','Enter the integer in the source code.'],
+    value2:['Second-step immediate','Enter the integer used by the second operation.'],
+    shift:['Shift amount','Enter an integer from 0 to 31.'],
+    target:['Control-flow target','Choose a text label from this file.'],
+    address:['Memory address','Use offset(base), such as 4($sp), or a data label.'],
     sh:['Shift amount','Enter an integer from 0 to 31.'], i16:['Signed immediate','Enter an integer from −32,768 to 32,767.'],
     u16:['Unsigned immediate','Enter an integer from 0 to 65,535.'],
     word:['32-bit value','For example −100 (signed 16-bit), 100 (unsigned 16-bit), or 100000 (32-bit).'],
@@ -4860,7 +5098,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const enabled = enabledLanguages(item);
     const custom = enabled.flatMap(dialect => dialect.rules.map(rule => ({
       name: rule.name, example: E.syntax(rule, dialect), description: ruleDescription(rule),
-      roles: E.orderFor(rule, dialect), separator: dialect.separator, dialect: dialect.name
+      roles: E.orderFor(rule, dialect), separator: dialect.separator, dialect: dialect.name, alias:rule.alias
     })));
     const customNames = new Set(custom.map(item => item.name));
     return [...custom, ...E.standard.filter(name => !customNames.has(name)).map(name => ({
@@ -4885,17 +5123,18 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const labels = [...new Set([...source.matchAll(/^\s*([A-Za-z_.$][\w.$]*):/gm)].map(match => match[1]))];
     const examples = {
       sh: ['0','1','2','31'], i16:['0','1','-1','32767'], u16:['0','1','255','65535'],
-      word:['-100','100','100000','0x10010000'], value:['0','1','5','55'], mem:['0($sp)','4($sp)','0($t0)']
+      word:['-100','100','100000','0x10010000'], value:['0','1','5','55'], value2:['0','1','5','55'],
+      shift:['0','1','2','31'], mem:['0($sp)','4($sp)','0($t0)'], address:['0($sp)','4($sp)','0($t0)',...labels]
     };
     let values;
     if (/^(r[dst]|dest|src\d+)$/.test(kind)) {
-      const names = E.names.filter((_, index) => !detail.dialect || ![1,26,27].includes(index));
+      const names = E.names.filter((_, index) => !detail.dialect || detail.alias || ![1,26,27].includes(index));
       const preferred = ['$t0','$t1','$t2','$t3','$s0','$a0','$v0','$sp','$zero'];
       values = [...new Set([...preferred.filter(name => names.includes(name)), ...names])];
       if (/^\$\d/.test(token)) values = names.map(name => '$' + E.names.indexOf(name));
     } else if (kind === 'f') values = Array.from({length:32},(_,i) => '$f' + i);
     else if (kind === 'c0') values = Object.keys(E.systemNames).map(index => '$' + index);
-    else if (['branch','jump','label'].includes(kind)) values = labels;
+    else if (['branch','jump','label','target'].includes(kind)) values = labels;
     else values = examples[kind] ?? [];
     return values.filter(value => value.startsWith(token) && value !== token).slice(0, 7).map(value => ({text: value, insert: value}));
   }
@@ -5413,6 +5652,23 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   $('language-menu').onclick = manageLanguages;
   $('new-instruction').onclick = () => ruleDialog();
   $('full-reference').onclick = referenceDialog;
+  function setReferenceSearch(show) {
+    $('reference-search').hidden = !show;
+    $('search-instructions').setAttribute('aria-expanded',show);
+    if (show) $('reference-filter').focus();
+    else {
+      $('reference-filter').value = '';
+      renderReferenceList();
+      $('search-instructions').focus();
+    }
+  }
+  $('search-instructions').onclick = () => setReferenceSearch($('reference-search').hidden);
+  $('reference-filter').oninput = renderReferenceList;
+  $('reference-filter').onkeydown = event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    setReferenceSearch(false);
+  };
   for (const [key, , id] of categories) $(id).onclick = () => { view.reference = key; renderReference(); };
   $('assemble').onclick = () => assemble();
   $('run').onclick = () => { prepareAudio(); run(); };
@@ -5429,7 +5685,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   $('reset').onclick = resetExecution;
   $('theme').onclick = () => { model.theme = model.theme === 'dark' ? 'light' : 'dark'; theme(); save(); };
   $('help').onclick = helpDialog;
-  $('workspace-help').onclick = helpDialog;
+  $('workspace-help').onclick = shortcutSettings;
   $('tracked-regs').onclick = () => { view.registers = 'tracked'; renderRegs(); };
   $('all-regs').onclick = () => { view.registers = 'all'; renderRegs(); };
   $('register-bank').onchange = () => { view.bank = $('register-bank').value; renderRegs(); };
@@ -5465,6 +5721,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   $('program-upload').onchange = importProgramFiles;
   document.addEventListener('keydown', event => {
     if (dialog.open || q('.action-menu:popover-open')) return;
+    if (runShortcut(event)) return;
     const modifier = event.ctrlKey || event.metaKey;
     if (event.key === 'F5') { event.preventDefault(); prepareAudio(); run(); }
     else if (event.key === 'F10') { event.preventDefault(); if (event.shiftKey) stepBack(); else if (!view.running && !view.waiting) { prepareAudio(); oneStep(); } }
@@ -5477,7 +5734,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   loadEditor(1);
   collapseEmptySplit();
   wireLayout();
-  wireCreateMenu();
+  const chooseInstructionLanguage = wireCreateMenu();
   wireLanguageContextMenu();
   wireExecutionPane();
   renderLayout();
