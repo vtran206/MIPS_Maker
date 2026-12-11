@@ -710,7 +710,7 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
 }
 
 #file-menu {
-  position: fixed; inset: 0 auto auto 0; margin: 0; padding: 4px; width: min(188px, calc(100% - 12px));
+  position: fixed; inset: 0 auto auto 0; margin: 0; padding: 4px; width: min(214px, calc(100% - 12px));
   max-height: calc(100% - 12px); overflow-y: auto; color: var(--text); background: var(--raised);
   border: 1px solid var(--edge); border-radius: 7px; box-shadow: 0 9px 24px #0005;
 }
@@ -719,6 +719,7 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
   border-radius: 4px; color: var(--text); font-size: 12px;
 }
 #file-menu button svg { color: var(--subtle); }
+#file-menu kbd { margin-left: auto; color: var(--subtle); font: inherit; font-size: 11px; white-space: nowrap; }
 #file-menu button:is(:hover,:focus-visible) { outline: none; background: var(--selected); }
 #file-menu button.menu-remove, #file-menu button.menu-remove svg { color: var(--error); }
 #file-menu hr { margin: 3px 2px; border: 0; border-top: 1px solid var(--edge); }
@@ -3754,26 +3755,63 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     $('cancel-confirm').onclick = () => back ? back() : dialog.close();
     $('confirm-action').onclick = () => { callback(); dialog.close(); };
   }
+  function fileActions(item, index) {
+    return [
+      ['Open','file',() => { setMode('edit'); setFile(item.name,index); }],
+      ['Open to the Side','split',() => {
+        setMode('edit');
+        if (model.split === 'off') splitFile(item.name,'right');
+        else setFile(item.name,1-index);
+      },'Control+Enter Meta+Enter','Ctrl+Enter'],
+      ['Rename','pencil',() => renameFileDialog(item),'F2','F2'],
+      ['Properties','settings',() => fileLanguageDialog(item)],
+      ['Download','download',() => download(baseName(item.name),item.code)],
+      ['Delete','trash',() => deleteFileDialog(item),'Delete','Del']
+    ];
+  }
+  function fileShortcut(event, actions) {
+    if (event.shiftKey || event.altKey || (event.ctrlKey && event.metaKey)) return;
+    const modifier = event.ctrlKey ? 'Control+' : event.metaKey ? 'Meta+' : '';
+    const shortcut = modifier + event.key;
+    return actions.find(([, , , keys]) => keys?.split(' ').includes(shortcut))?.[2];
+  }
   function openFileMenu(item, trigger, index = model.activeGroup, point) {
     if (!item) return;
     if (fileMenu.matches(':popover-open')) fileMenu.hidePopover();
     trigger.focus({preventScroll:true});
-    const entries = [
-      ['Open','file',() => { setMode('edit'); setFile(item.name,index); }],
-      ['Rename','pencil',() => renameFileDialog(item)],
-      ['Properties','settings',() => fileLanguageDialog(item)],
-      ['Download','download',() => download(baseName(item.name),item.code)],
-      ['Delete','trash',() => deleteFileDialog(item)]
-    ];
+    const entries = fileActions(item,index);
     fileMenu.setAttribute('aria-label', 'File actions for ' + baseName(item.name));
-    fileMenu.innerHTML = entries.map(([name, glyph], i) => (i === entries.length - 1 ? '<hr role="separator">' : '') +
+    fileMenu.innerHTML = entries.map(([name,glyph,,keys,shortcut], i) => (i === entries.length - 1 ? '<hr role="separator">' : '') +
       '<button type="button" role="menuitem" tabindex="-1" data-menu-index="' + i + '"' +
-      (name === 'Delete' ? ' class="menu-remove"' : '') + '>' + icon(glyph) + '<span>' + name + '</span></button>').join('');
+      (name === 'Delete' ? ' class="menu-remove"' : '') + (keys ? ' aria-keyshortcuts="' + keys + '"' : '') +
+      '>' + icon(glyph) + '<span>' + name + '</span>' + (shortcut ? '<kbd aria-hidden="true">' + shortcut + '</kbd>' : '') + '</button>').join('');
+    const items = [...fileMenu.querySelectorAll('[role="menuitem"]')];
+    const invoke = action => {
+      fileMenu.hidePopover();
+      if (byPath(item.name) === item) action();
+    };
     fileMenu.onclick = event => {
       const entry = event.target.closest('[data-menu-index]');
-      if (!entry) return;
-      fileMenu.hidePopover();
-      if (byPath(item.name) === item) entries[Number(entry.dataset.menuIndex)][2]();
+      if (entry) invoke(entries[Number(entry.dataset.menuIndex)][2]);
+    };
+    fileMenu.onkeydown = event => {
+      const shortcut = fileShortcut(event,entries);
+      if (shortcut) {
+        event.preventDefault();
+        event.stopPropagation();
+        invoke(shortcut);
+        return;
+      }
+      if (event.key === 'Tab') {
+        fileMenu.hidePopover();
+        return;
+      }
+      if (!['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const at = items.indexOf(document.activeElement);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
+        (at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+      items[next].focus({preventScroll:true});
     };
     fileMenu.showPopover();
     const anchor = trigger.getBoundingClientRect();
@@ -3782,21 +3820,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const y = point?.y ?? anchor.bottom;
     fileMenu.style.left = Math.max(6, Math.min(x, innerWidth - width - 6)) + 'px';
     fileMenu.style.top = Math.max(6, Math.min(y, innerHeight - height - 6)) + 'px';
-    fileMenu.querySelector('[role="menuitem"]').focus({preventScroll:true});
+    items[0].focus({preventScroll:true});
   }
-  fileMenu.addEventListener('keydown', event => {
-    if (event.key === 'Tab') {
-      fileMenu.hidePopover();
-      return;
-    }
-    if (!['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return;
-    event.preventDefault();
-    const items = [...fileMenu.querySelectorAll('[role="menuitem"]')];
-    const at = items.indexOf(document.activeElement);
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
-      (at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
-    items[next].focus({preventScroll:true});
-  });
   function fileNameFrom(form, existing = null) {
     const name = cleanPath(form.elements.path.value);
     const conflictingFile = model.files.some(item => item !== existing &&
@@ -5097,10 +5122,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   });
   $('file-tree').addEventListener('keydown', event => {
     const trigger = event.target.closest('[data-file]');
-    if (!trigger || !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) return;
+    const item = trigger && byPath(trigger.dataset.file);
+    if (!item) return;
+    const showMenu = event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
+    const shortcut = showMenu ? null : fileShortcut(event,fileActions(item,model.activeGroup));
+    if (!showMenu && !shortcut) return;
     event.preventDefault();
     event.stopPropagation();
-    openFileMenu(byPath(trigger.dataset.file),trigger);
+    if (showMenu) openFileMenu(item,trigger);
+    else shortcut();
   });
   $('file-tree').onpointerdown = event => { if (!narrow.matches || event.pointerType !== 'touch') startTabDrag(event, null); };
   $('file-tree').addEventListener('click', event => {
