@@ -639,6 +639,8 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
 
 .reference-tabs { overflow: auto hidden; gap: 9px; flex-shrink: 0; }
 .reference-tabs button { white-space: nowrap; }
+#reference-language-field { display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; gap: 5px 9px; padding: 6px 11px; border-bottom: 1px solid var(--edge); color: var(--muted); font-size: 11px; }
+#reference-language { flex: 1 1 110px; min-width: 0; min-height: 26px; text-overflow: ellipsis; }
 #reference-search { padding: 6px 11px; border-bottom: 1px solid var(--edge); flex-shrink: 0; }
 #reference-filter { width: 100%; }
 #rule-step2 { border-top: 1px solid var(--edge); padding-top: 10px; }
@@ -880,6 +882,7 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
         <div class="reference-tabs" role="tablist" aria-label="Instruction categories">
           <button class="reference-tab active" id="custom-ref" role="tab" aria-selected="true">Custom <span id="custom-count"></span></button><button class="reference-tab" id="mips-ref" role="tab" aria-selected="false">Basic</button><button class="reference-tab" id="pseudo-ref" role="tab" aria-selected="false">Extended</button><button class="reference-tab" id="syscall-ref" role="tab" aria-selected="false">Syscalls</button>
         </div>
+        <label id="reference-language-field">Custom language<select id="reference-language" class="compact" aria-label="Custom language"></select></label>
         <div id="reference-search" hidden><input id="reference-filter" type="search" aria-label="Filter instructions" placeholder="Search this category"></div>
         <div id="instruction-list" class="instruction-list"></div>
         <div class="reference-footer"><button id="new-instruction" class="button outline-green"><span data-icon="plus"></span> New instruction</button></div>
@@ -2953,8 +2956,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   });
   const emptyGroup = () => ({file:null, tabs:[], preview:null});
   const shortcutCommands = {
-    ...Object.fromEntries(Object.entries(panelNames).map(([id,label]) => [id, 'Open ' + label])),
-    instruction:'New instruction in a language',
+    ...Object.fromEntries(Object.entries(panelNames).map(([id,label]) => [id, 'Toggle ' + label])),
+    instruction:'New instruction',
     close:'Close active file'
   };
   const defaultShortcuts = {
@@ -3049,14 +3052,14 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (!id) return false;
     event.preventDefault();
     if (event.repeat) return true;
-    if (id === 'instruction') chooseInstructionLanguage();
+    if (id === 'instruction') ruleDialog();
     else if (id === 'close') {
       const current = file();
       if (current) closeFile(current.name,model.activeGroup);
-    } else revealPanel(id);
+    } else togglePanel(id);
     return true;
   }
-  const defaultPrefs = () => ({guides:true, hints:true, speed:'max', shortcuts:{...defaultShortcuts}});
+  const defaultPrefs = () => ({guides:true, hints:true, speed:'max', referenceLanguage:null, shortcuts:{...defaultShortcuts}});
   const initial = () => ({
     languages: [{...BASE, id: 'forge', name: 'Forge Assembly', rules: demoRules}],
     language: 'forge',
@@ -3113,6 +3116,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (typeof value.prefs?.guides === 'boolean') prefs.guides = value.prefs.guides;
       prefs.hints = value.prefs?.hints !== false;
       if (['1','5','15','30','60'].includes(value.prefs?.speed)) prefs.speed = value.prefs.speed;
+      if (validIds.has(value.prefs?.referenceLanguage)) prefs.referenceLanguage = value.prefs.referenceLanguage;
       prefs.shortcuts = readShortcuts(value.prefs?.shortcuts);
       model = {
         files, languages, groups: [first, second], split, prefs,
@@ -3157,6 +3161,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   const byPath = path => model.files.find(item => item.name === path);
   const file = (index = model.activeGroup) => byPath(editorGroup(index).file);
   const language = () => [BASE, ...model.languages].find(item => item.id === model.language) || BASE;
+  const customLanguage = id => model.languages.find(lang => lang.id === id);
+  const referenceLanguage = () => customLanguage(model.prefs.referenceLanguage) ?? customLanguage(model.language) ?? model.languages[0] ?? BASE;
   const enabledLanguages = item => item?.languages ? model.languages.filter(lang => item.languages.includes(lang.id)) : [language()];
   const markersFor = item => enabledLanguages(item).map(lang => lang.comment);
   const languageLabel = item => enabledLanguages(item).map(lang => lang.name).join(', ') || BASE.name;
@@ -3481,9 +3487,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     ['extended','Extended','pseudo-ref'], ['syscalls','Syscalls','syscall-ref']
   ];
   function referenceEntries() {
-    const lang = language();
+    const lang = referenceLanguage();
     if (view.reference === 'custom') return lang.rules.map(rule => ({
-      name:rule.name, description:ruleDescription(rule), example:E.syntax(rule,lang), custom:true,
+      name:rule.name, description:ruleDescription(rule), example:E.syntax(rule,lang), languageId:lang.id,
       tags:rule.alias || [E.operations[rule.operation].name, E.operations[rule.then?.operation]?.name].filter(Boolean).join(' ')
     }));
     if (view.reference === 'syscalls') return E.syscallCatalog.map(([id,name]) => ({
@@ -3494,11 +3500,14 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     return [...catalog].sort((a,b) => a.name.localeCompare(b.name));
   }
   function card(item) {
-    const {name, description, example, custom} = item;
-    return '<article class="rule-card"><h3>' + (custom ? '<button type="button" data-edit-rule="' + esc(name) + '">' + esc(name) + '</button>' : esc(name)) + '</h3><div class="rule-tools">' + iconButton('arrow', 'Insert ' + name + ' example', 'data-insert="' + esc(item.insertion?.replaceAll('\\n','&#10;') ?? example) + '"') + (custom ? iconButton('pencil', 'Edit ' + name, 'data-edit-rule="' + esc(name) + '"') : '') + '</div><code title="' + esc(example) + '">' + esc(example) + '</code><p title="' + esc(description) + '">' + esc(description) + '</p></article>';
+    const {name, description, example, languageId} = item;
+    const editAttrs = languageId ? 'data-edit-rule="' + esc(name) + '" data-rule-language="' + esc(languageId) + '"' : '';
+    return '<article class="rule-card"><h3>' + (editAttrs ? '<button type="button" ' + editAttrs + '>' + esc(name) + '</button>' : esc(name)) + '</h3><div class="rule-tools">' + iconButton('arrow', 'Insert ' + name + ' example', 'data-insert="' + esc(item.insertion?.replaceAll('\\n','&#10;') ?? example) + '"') + (editAttrs ? iconButton('pencil', 'Edit ' + name, editAttrs) : '') + '</div><code title="' + esc(example) + '">' + esc(example) + '</code><p title="' + esc(description) + '">' + esc(description) + '</p></article>';
   }
   function renderReference() {
-    const lang = language();
+    const lang = referenceLanguage();
+    $('reference-language-field').hidden = view.reference !== 'custom' || lang === BASE;
+    $('reference-language').innerHTML = languageOptions(lang.id);
     $('custom-count').textContent = lang.rules.length;
     for (const [key, , id] of categories) {
       $(id).classList.toggle('active', key === view.reference);
@@ -3507,6 +3516,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     renderReferenceList();
     $('new-instruction').innerHTML = symbol('plus') + (lang.id === BASE.id ? ' New language' : ' New instruction');
   }
+  const languageOptions = selected => options(model.languages.map(({id,name}) => [id,name]), selected);
   function matchesReference(entries, query) {
     const needle = query.trim().toLowerCase();
     return needle ? entries.filter(item => [item.name,item.example,item.description,item.tags].join(' ').toLowerCase().includes(needle)) : entries;
@@ -3514,7 +3524,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   function renderReferenceList() {
     const query = $('reference-filter').value;
     $('instruction-list').innerHTML = matchesReference(referenceEntries(),query).map(card).join('') ||
-      '<p class="empty">' + (query.trim() ? 'No results in this category.' : language() === BASE ?
+      '<p class="empty">' + (query.trim() ? 'No results in this category.' : referenceLanguage() === BASE ?
         'Create a language to define your own instructions.' : 'Add an instruction to start defining this language.') + '</p>';
   }
   function renderPhase() {
@@ -4208,7 +4218,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
     if (failed) toast(failed + ' file' + (failed === 1 ? ' could' : 's could') + ' not be imported. Use text files up to 1 MiB.');
   }
-  function languageDialog(id = '') {
+  function languageDialog(id = '', onCreated) {
     const item = model.languages.find(lang => lang.id === id);
     const original = item || {...BASE, name: ''};
     showDialog(item ? 'Language settings' : 'New language', 'braces',
@@ -4241,6 +4251,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         save();
         dialog.close();
         toast(item ? 'Language settings saved.' : 'Language created and applied. Add an instruction to get started.');
+        if (!item) onCreated?.(replacement);
       } catch (error) { errorBox(form, error.message); }
     };
     if (item) {
@@ -4251,6 +4262,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       $('delete-language').onclick = () => confirmDialog('Delete ' + item.name + '?', 'This removes the language and all of its custom instructions. Your source files stay in the workspace.', 'Delete language', () => {
         invalidateLanguage(id);
         model.languages = model.languages.filter(lang => lang.id !== id);
+        if (model.prefs.referenceLanguage === id) model.prefs.referenceLanguage = null;
         for (const file of model.files) if (file.languages) file.languages = file.languages.filter(enabled => enabled !== id);
         renderFiles();
         renderEditors();
@@ -4296,8 +4308,13 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (lang.id !== BASE.id) languageDialog(lang.id);
     else languageDialog();
   }
-  function ruleDialog(name = '', lang = language()) {
-    if (lang.id === BASE.id) { languageDialog(); return; }
+  function ruleDialog(name = '', lang = referenceLanguage()) {
+    if (lang === BASE) {
+      showDialog('New instruction', 'braces', '<p class="dialog-copy">Create a custom language to add an instruction.</p>' +
+        '<div class="dialog-actions">' + spacer + cancel() + action('New language', 'primary', 'id="instruction-new-language"') + '</div>');
+      $('instruction-new-language').onclick = () => languageDialog('', created => ruleDialog('',created));
+      return;
+    }
     const existing = lang.rules.find(rule => rule.name === name);
     const defaultStep = {operation:'add', mode:'fixed', count:1, constant:5};
     const initialType = existing?.alias ? 'alias' : existing?.then ? 'combine' : 'single';
@@ -4318,7 +4335,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         'min="' + (second ? 1 : 2) + '" value="' + (step.mode === 'registers' && step.count > 1 ? step.count - Number(second) : second ? 1 : 3) + '"><small id="count-help' + suffix + '"></small></label></div>';
     }
     showDialog(existing ? 'Edit ' + existing.name : 'New instruction', 'braces',
-      '<p class="dialog-copy">Define an instruction for ' + esc(lang.name) + '.</p><form id="rule-form" novalidate><div class="form-grid">' +
+      (existing ? '<p class="dialog-copy">Instruction in ' + esc(lang.name) + '.</p>' : '') + '<form id="rule-form" novalidate><div class="form-grid">' +
+      (existing ? '' : '<label class="field full">Instruction language<select name="language" class="field-input" aria-label="Instruction language">' + languageOptions(lang.id) + '</select></label>') +
       '<label class="field">Instruction name<input name="instruction" maxlength="28" placeholder="whatever" value="' + esc(existing?.name ?? '') + '" required></label>' +
       '<label class="field">Instruction type<select name="type" class="field-input" aria-label="Instruction type">' +
       options([['single','Single operation'],['combine','Combine two operations'],['alias','Rename a MIPS instruction']], initialType) + '</select></label>' +
@@ -4330,6 +4348,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       '<div class="syntax-preview"><small>Syntax preview</small><code id="rule-preview"></code><small id="rule-calculation" hidden></small></div>' + formError + '<div class="dialog-actions">' +
       (existing ? action('Delete instruction', 'danger', 'id="delete-rule" type="button"') : '') + spacer + cancel() + action(existing ? 'Save instruction' : 'Create instruction', 'primary', 'type="submit"') + '</div></form>');
     const form = $('rule-form');
+    const targetLanguage = () => existing ? lang : customLanguage(form.elements.language.value);
     function stepValues(second, rawCount) {
       const suffix = second ? '2' : '';
       const operation = form.elements['operation' + suffix].value;
@@ -4372,23 +4391,27 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       const roles = E.rolesFor(draft);
       if (customOrder && (customOrder.length !== roles.length || customOrder.some(role => !roles.includes(role)))) customOrder = null;
       draft.order = customOrder;
-      const order = E.orderFor(draft, lang);
+      const target = targetLanguage() ?? lang;
+      const order = E.orderFor(draft, target);
       $('rule-order').hidden = order.length < 2;
       $('order-list').innerHTML = order.map((role, i) => '<li>' + operandName(role) +
         iconButton('chevron-left', 'Move ' + operandName(role) + ' left', 'data-shift="-1" data-role-index="' + i + '"' + (i ? '' : ' disabled')) +
         iconButton('chevron-right', 'Move ' + operandName(role) + ' right', 'data-shift="1" data-role-index="' + i + '"' + (i < order.length - 1 ? '' : ' disabled')) + '</li>').join('');
       $('default-order').disabled = !customOrder;
-      $('rule-preview').textContent = E.syntax({...draft, name:draft.name || 'whatever'}, lang);
+      $('rule-preview').textContent = E.syntax({...draft, name:draft.name || 'whatever'}, target);
       const calculation = $('rule-calculation');
       calculation.hidden = !draft.then && !draft.alias;
       calculation.textContent = draft.then ? combinedCalculation(draft) : draft.alias ? E.descriptions[draft.alias] : '';
     }
-    form.oninput = event => preview(event.target.name);
+    form.oninput = event => {
+      if (event.target.name === 'language') errorBox(form,'');
+      preview(event.target.name);
+    };
     $('default-order').onclick = () => { customOrder = null; preview(); };
     $('order-list').onclick = event => {
       const button = event.target.closest('[data-shift]');
       if (!button) return;
-      customOrder = [...E.orderFor({...current(), order: customOrder}, lang)];
+      customOrder = [...E.orderFor({...current(), order:customOrder}, targetLanguage() ?? lang)];
       const index = Number(button.dataset.roleIndex), next = index + Number(button.dataset.shift);
       [customOrder[index], customOrder[next]] = [customOrder[next], customOrder[index]];
       preview();
@@ -4400,18 +4423,20 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     form.onsubmit = event => {
       event.preventDefault();
       try {
+        const target = targetLanguage();
+        if (!target) throw Error('Choose a custom language.');
         const draft = current(true);
-        if (!existing && lang.rules.length >= 250) throw Error('This language already has 250 custom instructions.');
-        const rule = E.validateRule({...draft, order: customOrder}, lang.rules.filter(rule => rule !== existing).map(rule => rule.name), Boolean(existing && existing.name === draft.name));
-        if (existing) lang.rules = lang.rules.map(item => item === existing ? rule : item);
-        else lang.rules.push(rule);
-        if (lang === language()) view.reference = 'custom';
-        invalidateLanguage(lang.id);
+        if (!existing && target.rules.length >= 250) throw Error('This language already has 250 custom instructions.');
+        const rule = E.validateRule({...draft, order: customOrder}, target.rules.filter(rule => rule !== existing).map(rule => rule.name), Boolean(existing && existing.name === draft.name));
+        if (existing) target.rules = target.rules.map(item => item === existing ? rule : item);
+        else target.rules.push(rule);
+        if (target === referenceLanguage()) view.reference = 'custom';
+        invalidateLanguage(target.id);
         renderReference();
         renderEditors();
         save();
         dialog.close();
-        toast(existing ? 'Instruction updated.' : 'Created ' + rule.name + ' in ' + lang.name + '.');
+        toast(existing ? 'Instruction updated.' : 'Created ' + rule.name + ' in ' + target.name + '.');
       } catch (error) { errorBox(form, error.message); }
     };
     if (existing) $('delete-rule').onclick = () => confirmDialog('Delete ' + existing.name + '?', 'Existing source that uses this instruction will need to be updated before it can assemble.', 'Delete instruction', () => {
@@ -4533,10 +4558,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         if (!inChoices && document.activeElement === newLanguage) expandChoices(false);
       }
     });
-    return () => { openMenu(); newInstruction.click(); };
   }
   function referenceDialog() {
-    const lang = language();
+    const lang = referenceLanguage();
     const custom = view.reference === 'custom';
     const entries = referenceEntries();
     const title = custom ? lang.name + ' instructions' : view.reference === 'syscalls' ? 'MARS syscalls' : 'MARS ' + categories.find(([key]) => key === view.reference)[1].toLowerCase() + ' instructions';
@@ -4555,7 +4579,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       renderReference();
       referenceDialog();
     });
-    if (custom) $('dialog-new-rule').onclick = () => ruleDialog();
+    if (custom) $('dialog-new-rule').onclick = () => lang === BASE ? languageDialog() : ruleDialog('',lang);
     render();
   }
   function insertInstruction(syntax) {
@@ -5560,7 +5584,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const edit = event.target.closest('[data-edit-rule]');
     const insert = event.target.closest('[data-insert]');
     if (event.target.closest('[data-cancel]')) dialog.close();
-    else if (edit) ruleDialog(edit.dataset.editRule);
+    else if (edit) {
+      const lang = customLanguage(edit.dataset.ruleLanguage);
+      if (lang) ruleDialog(edit.dataset.editRule,lang);
+    }
     else if (insert) insertInstruction(insert.dataset.insert);
   });
   for (const box of [$('console-log'), $('listing-content')]) {
@@ -5650,7 +5677,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   $('new-language').onclick = () => languageDialog();
   $('language-menu').onclick = manageLanguages;
-  $('new-instruction').onclick = () => ruleDialog();
+  $('new-instruction').onclick = () => referenceLanguage() === BASE ? languageDialog() : ruleDialog();
+  $('reference-language').onchange = event => {
+    model.prefs.referenceLanguage = event.target.value;
+    renderReference();
+    save();
+  };
   $('full-reference').onclick = referenceDialog;
   function setReferenceSearch(show) {
     $('reference-search').hidden = !show;
@@ -5734,7 +5766,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   loadEditor(1);
   collapseEmptySplit();
   wireLayout();
-  const chooseInstructionLanguage = wireCreateMenu();
+  wireCreateMenu();
   wireLanguageContextMenu();
   wireExecutionPane();
   renderLayout();
