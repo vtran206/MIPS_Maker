@@ -1715,6 +1715,16 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     sw:['src1','address'], sb:['src1','address'], sh:['src1','address'],
     li:['dest','value'], la:['dest','label'], move:['dest','src1'], nop:[], syscall:[]
   };
+  const builtinOperations = {
+    loadSignedImmediate:{name:'Load signed 16-bit immediate', roles:['dest','i16']},
+    dataAddress:{name:'Address at an offset from the static data base', roles:['dest','i16']},
+    loadWordAt:{name:'Load word from a register address', roles:['dest','src1']},
+    storeWordAt:{name:'Store word at a register address', roles:['src1','src2']},
+    sumWords:{name:'Sum consecutive words', roles:['dest','src1','src2'], usesScratch:true},
+    readInteger:{name:'Read signed integer', roles:['dest'], usesScratch:true},
+    printIntegerLine:{name:'Print signed integer and newline', roles:['src1'], usesScratch:true},
+    exit:{name:'Exit program', roles:[]}
+  };
   const own = (object, key) => Object.hasOwn(object, key);
   const hex = (value) => '0x' + (value >>> 0).toString(16).padStart(8, '0');
   function integer(source, min = -2147483648, max = 4294967295) {
@@ -1736,10 +1746,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       const index = Number(operand.slice(3));
       return index <= 9 ? '$t' + index : '$s' + (index - 10);
     }
-    return {dest:'$t0', value:'5', value2:'10', shift:'2', target:'target', label:'label', address:'4($sp)'}[operand];
+    return {dest:'$t0', value:'5', value2:'10', i16:'16', shift:'2', target:'target', label:'label', address:'4($sp)'}[operand];
   }
   function rolesFor(rule) {
     if (rule.alias) return [...baseOperations[rule.alias]];
+    if (rule.builtin) return [...builtinOperations[rule.builtin].roles];
     const count = rule.count + (rule.then ? rule.then.count - 1 : 0);
     return ['dest', ...Array.from({length: count}, (_, i) => 'src' + (i + 1)),
       ...(rule.mode === 'immediate' ? ['value'] : []), ...(rule.then?.mode === 'immediate' ? ['value2'] : [])];
@@ -1771,7 +1782,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if ((!allowStandard && standard.includes(name)) || otherNames.includes(name)) throw Error('“' + name + '” is already an instruction.');
     const description = typeof rule.description === 'string' ? rule.description.trim().slice(0, 150) : '';
     const result = {name, description};
-    if (rule.alias != null) {
+    if (rule.builtin != null) {
+      if (!own(builtinOperations, rule.builtin)) throw Error('Select a built-in operation.');
+      if (rule.alias != null || rule.then != null) throw Error('Choose a single instruction type.');
+      result.builtin = rule.builtin;
+    } else if (rule.alias != null) {
       if (!own(baseOperations, rule.alias)) throw Error('Select a MIPS instruction to rename.');
       if (rule.then != null) throw Error('Use two math operations to combine them into one instruction.');
       result.alias = rule.alias;
@@ -1880,11 +1895,13 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         return regular(rule.alias, baseOperations[rule.alias].map(role => byRole[role]).join(', '));
       }
       const inputs = Object.fromEntries(order.map((role, i) => {
-        const immediate = role === 'value' || role === 'value2';
-        const value = immediate ? integer(operands[i]) | 0 : reg(operands[i]);
-        if (!immediate && scratch.has(value)) throw Error('$at, $k0 and $k1 are reserved scratch registers for custom instructions.');
+        if (role === 'i16') return [role,integer(operands[i],-32768,32767)];
+        if (role === 'value' || role === 'value2') return [role,integer(operands[i]) | 0];
+        const value = reg(operands[i]);
+        if ((!rule.builtin || builtinOperations[rule.builtin].usesScratch) && scratch.has(value)) throw Error('$at, $k0 and $k1 are reserved scratch registers for this instruction.');
         return [role, value];
       }));
+      if (rule.builtin) return lowerBuiltin(rule.builtin,inputs);
       const emitStep = (step, dest, first, nextSource, immediate) => {
         const others = Array.from({length:step.count - 1}, (_, i) => inputs['src' + (nextSource + i)]);
         lowerMath(step.operation, dest, first, others, step.mode === 'fixed' ? step.constant : immediate);
@@ -1894,6 +1911,53 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         emitStep(rule, 26, inputs.src1, 2, inputs.value);
         emitStep(rule.then, inputs.dest, 26, rule.count + 1, inputs.value2);
       } else emitStep(rule, inputs.dest, inputs.src1, 2, inputs.value);
+    }
+    function lowerBuiltin(op, {dest, src1, src2, i16}) {
+      const copy = (target, from) => emit('addu', target, from, 0);
+      const word = (mnemonic, register, base) => regular(mnemonic, names[register] + ', 0(' + names[base] + ')');
+      const syscall = service => { load(2,service); emit('syscall'); };
+      switch (op) {
+        case 'loadSignedImmediate': return load(dest,i16);
+        case 'dataAddress': return load(dest,DATA + i16);
+        case 'loadWordAt': return word('lw',dest,src1);
+        case 'storeWordAt': return word('sw',src1,src2);
+        case 'exit': return syscall(10);
+        case 'readInteger':
+          if (dest !== 2) copy(26,2);
+          syscall(5);
+          if (dest !== 2) { copy(dest,2); copy(2,26); }
+          return;
+        case 'printIntegerLine':
+          copy(26,2);
+          copy(27,4);
+          copy(4,src1);
+          syscall(1);
+          load(4,10);
+          syscall(11);
+          copy(4,27);
+          copy(2,26);
+          return;
+        case 'sumWords': {
+          source.chunked = true;
+          const valid = newLabel(), loop = newLabel(), done = newLabel();
+          // Read both inputs before writing the destination, which can alias either input.
+          copy(26,src1);
+          copy(27,src2);
+          emit('bgez',27,valid);
+          emit('break');
+          machine.at(-1).mathFault = 'Word count must be nonnegative.';
+          here(valid);
+          copy(dest,0);
+          emit('beq',27,0,done);
+          here(loop);
+          word('lw',1,26);
+          emit('addu',dest,dest,1);
+          emit('addiu',26,26,4);
+          emit('addiu',27,27,-1);
+          emit('bne',27,0,loop);
+          here(done);
+        }
+      }
     }
     function lowerMath(op, dest, first, others, value) {
       if (value !== undefined) {
@@ -2728,6 +2792,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const machine = state.program.machine;
     const group = machine[state.pc]?.source;
     if (state.halted || !group) { state.halted = true; return; }
+    let remaining = group.chunked ? 1024 : Infinity;
     const effects = {writes:new Map(), reads:new Set(), memory:null, io:null, input:null};
     const before = {
       pc: state.pc, steps: state.steps, halted: state.halted, exit: state.exit,
@@ -2767,19 +2832,17 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           state.pcAddress = 0x80000180;
         }
         // A transfer to the start of a source instruction ends its debugger step, even for a self-branch.
-      } while (!state.halted && machine[state.pc]?.source === group && (state.pc !== group.start || group.custom));
+      } while (!state.halted && machine[state.pc]?.source === group && state.pc !== group.start && --remaining > 0);
     } catch (error) {
-      if (!(error instanceof InputNeeded)) record();
+      if (error instanceof InputNeeded) restoreStep(state,before,effects);
+      else record();
       throw error;
     }
     state.steps++;
     record();
     if (state.pc === machine.length) state.halted = true;
   }
-  function stepBack(state) {
-    const entry = state.history.pop();
-    if (!entry) return false;
-    const {before: {outputLength, pendingEvents, ...previous}, effects, newlyTouched} = entry;
+  function restoreStep(state, {outputLength, pendingEvents, ...previous}, effects, newlyTouched = null) {
     for (const [key, value] of effects.writes) {
       writeRegister(state, key, value);
     }
@@ -2796,6 +2859,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (effects.input) state.replay.unshift(...effects.input);
     state.output = state.output.slice(0, outputLength);
     Object.assign(state, previous);
+  }
+  function stepBack(state) {
+    const entry = state.history.pop();
+    if (!entry) return false;
+    restoreStep(state,entry.before,entry.effects,entry.newlyTouched);
     return true;
   }
   function exported(program) {
@@ -2853,7 +2921,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
     return lines.join('\n') + '\n';
   }
-  return {TEXT, DATA, names, operations, baseOperations, standard, standardSyntax, standardOperands, instructionForms, descriptions, basicCatalog, extendedCatalog, syscallCatalog: mars_syscalls, syscallDescriptions, programFiles, realNumber, systemNames, valueOfRegister, validateLanguage, validateRule, rolesFor, orderFor, syntax, separators, commentAt, integer, hex, assemble, reset, step, stepBack, InputNeeded, exported};
+  return {TEXT, DATA, names, operations, baseOperations, builtinOperations, standard, standardSyntax, standardOperands, instructionForms, descriptions, basicCatalog, extendedCatalog, syscallCatalog: mars_syscalls, syscallDescriptions, programFiles, realNumber, systemNames, valueOfRegister, validateLanguage, validateRule, rolesFor, orderFor, syntax, separators, commentAt, integer, hex, assemble, reset, step, stepBack, InputNeeded, exported};
 })();
 
 </script>
@@ -3472,7 +3540,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       $('last-step-detail').title = $('last-step-detail').textContent;
     }
   }
-  const operandName = role => ({dest:'Destination', value:'Immediate', value2:'Second-step immediate', target:'Branch target',
+  const operandName = role => ({dest:'Destination', value:'Immediate', value2:'Second-step immediate', i16:'Signed immediate', target:'Branch target',
     address:'Memory address', shift:'Shift amount', label:'Label'}[role] || 'Source ' + role.slice(3));
   function combinedCalculation(rule) {
     const call = (step, sources, immediate) => {
@@ -3486,6 +3554,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   function ruleDescription(rule) {
     if (rule.description) return rule.description;
     if (rule.alias) return E.descriptions[rule.alias];
+    if (rule.builtin) return E.builtinOperations[rule.builtin].name;
     if (rule.then) return combinedCalculation(rule);
     const label = E.operations[rule.operation];
     return label.help + (rule.mode === 'fixed' ? ' (fixed value ' + rule.constant + ')' : rule.mode === 'registers' && rule.count > 2 ? ' (' + rule.count + ' sources)' : '') + '.';
@@ -3498,7 +3567,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const lang = referenceLanguage();
     if (view.reference === 'custom') return lang.rules.map(rule => ({
       name:rule.name, description:ruleDescription(rule), example:E.syntax(rule,lang), languageId:lang.id,
-      tags:rule.alias || [E.operations[rule.operation].name, E.operations[rule.then?.operation]?.name].filter(Boolean).join(' ')
+      tags:rule.alias || (rule.builtin ? E.builtinOperations[rule.builtin].name :
+        [E.operations[rule.operation].name, E.operations[rule.then?.operation]?.name].filter(Boolean).join(' '))
     }));
     if (view.reference === 'syscalls') return E.syscallCatalog.map(([id,name]) => ({
       name:id + ' · ' + name, description:E.syscallDescriptions[id], example:'li $v0, ' + id + ' / syscall',
@@ -3936,7 +4006,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           break;
         }
         const group = view.program.machine[view.vm.pc].source;
-        if (points.has(group.line) && view.skipPoint !== group.line) {
+        if (points.has(group.line) && view.skipPoint !== group.line && (!group.chunked || view.vm.pc === group.start)) {
           stop();
           view.skipPoint = group.line;
           view.phase = 'Paused';
@@ -4327,14 +4397,16 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       }
       const item = {...imported, id: newId()};
       model.languages.push(item);
-      setLanguage(item.id);
+      model.prefs.referenceLanguage = item.id;
       view.reference = 'custom';
-      renderReference();
+      $('reference-filter').value = '';
+      setLanguage(item.id);
       if (dialog.open) dialog.close();
       toast('Imported and applied ' + item.name + '.');
     } catch (error) {
-      if ($('language-form')) errorBox($('language-form'), error.message);
-      else toast(error.message);
+      const message = 'Import failed. ' + error.message;
+      if ($('language-form')) errorBox($('language-form'), message);
+      else toast(message);
     }
   }
   function manageLanguages() {
@@ -4351,7 +4423,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
     const existing = lang.rules.find(rule => rule.name === name);
     const defaultStep = {operation:'add', mode:'fixed', count:1, constant:5};
-    const initialType = existing?.alias ? 'alias' : existing?.then ? 'combine' : 'single';
+    const initialType = existing?.builtin ? 'builtin' : existing?.alias ? 'alias' : existing?.then ? 'combine' : 'single';
     let customOrder = existing?.order ? [...existing.order] : null;
     const operationChoices = Object.entries(E.operations).map(([value, op]) => [value, op.name + '  ' + op.symbol]);
     function stepFields(step, second = false) {
@@ -4373,9 +4445,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       (existing ? '' : '<label class="field full">Instruction language<select name="language" class="field-input" aria-label="Instruction language">' + languageOptions(lang.id) + '</select></label>') +
       '<label class="field">Instruction name<input name="instruction" maxlength="28" placeholder="whatever" value="' + esc(existing?.name ?? '') + '" required></label>' +
       '<label class="field">Instruction type<select name="type" class="field-input" aria-label="Instruction type">' +
-      options([['single','Single operation'],['combine','Combine two operations'],['alias','Rename a MIPS instruction']], initialType) + '</select></label>' +
+      options([['single','Single operation'],['combine','Combine two operations'],['alias','Rename a MIPS instruction'],['builtin','Built-in operation']], initialType) + '</select></label>' +
       '<label id="alias-field" class="field full" hidden>MIPS instruction<select name="alias" class="field-input" aria-label="MIPS instruction">' +
       options(Object.keys(E.baseOperations).sort().map(op => [op, E.standardSyntax(op)]), existing?.alias ?? 'j') + '</select></label>' +
+      '<label id="builtin-field" class="field full" hidden>Built-in operation<select name="builtin" class="field-input" aria-label="Built-in operation">' +
+      options(Object.entries(E.builtinOperations).map(([op, detail]) => [op, detail.name]), existing?.builtin ?? 'loadSignedImmediate') + '</select></label>' +
       stepFields(existing?.operation ? existing : defaultStep) + stepFields(existing?.then ?? {...defaultStep,mode:'registers',count:2}, true) +
       '<div class="full" id="rule-order"><div class="order-title"><span>Operand order</span><button class="small-link" type="button" id="default-order">Use language default</button></div><ol class="order-list" id="order-list"></ol></div>' +
       '<label class="field full">Description <small>Optional</small><input name="description" maxlength="150" value="' + esc(existing?.description ?? '') + '" placeholder="What this instruction does"></label></div>' +
@@ -4398,6 +4472,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       const draft = {name:form.elements.instruction.value.trim().toLowerCase(), description:form.elements.description.value};
       const type = form.elements.type.value;
       if (type === 'alias') return {...draft, alias:form.elements.alias.value};
+      if (type === 'builtin') return {...draft, builtin:form.elements.builtin.value};
       Object.assign(draft,stepValues(false,rawCount));
       if (type === 'combine') draft.then = stepValues(true,rawCount);
       return draft;
@@ -4418,9 +4493,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     function preview(changedField = '') {
       const draft = current();
       $('alias-field').hidden = !draft.alias;
-      $('rule-step').hidden = Boolean(draft.alias);
+      $('builtin-field').hidden = !draft.builtin;
+      $('rule-step').hidden = !draft.operation;
       $('rule-step2').hidden = !draft.then;
-      if (!draft.alias) updateStepFields(draft,false,changedField);
+      if (draft.operation) updateStepFields(draft,false,changedField);
       if (draft.then) updateStepFields(draft.then,true,changedField);
       const roles = E.rolesFor(draft);
       if (customOrder && (customOrder.length !== roles.length || customOrder.some(role => !roles.includes(role)))) customOrder = null;
@@ -5167,7 +5243,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const enabled = enabledLanguages(item);
     const custom = enabled.flatMap(dialect => dialect.rules.map(rule => ({
       name: rule.name, example: E.syntax(rule, dialect), description: ruleDescription(rule),
-      roles: E.orderFor(rule, dialect), separator: dialect.separator, dialect: dialect.name, alias:rule.alias
+      roles: E.orderFor(rule, dialect), separator: dialect.separator, dialect: dialect.name,
+      usesScratch: !rule.alias && (!rule.builtin || E.builtinOperations[rule.builtin].usesScratch)
     })));
     const customNames = new Set(custom.map(item => item.name));
     return [...custom, ...E.standard.filter(name => !customNames.has(name)).map(name => ({
@@ -5197,7 +5274,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     };
     let values;
     if (/^(r[dst]|dest|src\d+)$/.test(kind)) {
-      const names = E.names.filter((_, index) => !detail.dialect || detail.alias || ![1,26,27].includes(index));
+      const names = E.names.filter((_, index) => !detail.usesScratch || ![1,26,27].includes(index));
       const preferred = ['$t0','$t1','$t2','$t3','$s0','$a0','$v0','$sp','$zero'];
       values = [...new Set([...preferred.filter(name => names.includes(name)), ...names])];
       if (/^\$\d/.test(token)) values = names.map(name => '$' + E.names.indexOf(name));
