@@ -3141,7 +3141,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     running: false, waiting: null, resume: false, timed: 0, skipPoint: null,
     source: null, mode:'edit', phase: 'Ready', build: 'Ready to assemble', problem: false, bottom: 'console',
     registers: 'tracked', bank:'active', devices:{files:new Map()}, reference: 'custom', format: 'hex',
-    collapsed: false, saveTimer: null, toastTimer: null
+    collapsed: false, saveTimer: null, toastTimer: null, nextRunRefresh: 0
   };
   const dialog = $('dialog');
   const fileMenu = $('file-menu');
@@ -3887,9 +3887,18 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     showExecution();
     focusLine(line);
   }
+  const runSliceMs = 8;
+  const runRefreshMs = 80;
+  const maxStepsPerSlice = 8192;
+  function scheduleBatch(speed) {
+    const interval = speed === 'max' ? 0 : 1000 / Number(speed);
+    const sleep = view.vm.sleep ? view.vm.sleep - Date.now() : 0;
+    view.timed = setTimeout(batch, Math.min(2147483647, Math.max(sleep, interval)));
+  }
   function batch() {
     if (!view.running) return;
     const speed = model.prefs.speed;
+    const maxSpeed = speed === 'max';
     const delay = view.vm.sleep - Date.now();
     if (delay > 0) {
       view.timed = setTimeout(batch,Math.min(delay,2147483647));
@@ -3897,7 +3906,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
     try {
       const points = new Set(byPath(view.source).points);
-      const limit = speed === 'max' ? 360 : 1;
+      const limit = maxSpeed ? maxStepsPerSlice : 1;
+      const deadline = performance.now() + runSliceMs;
       for (let i = 0; i < limit && !view.vm.halted; i++) {
         if (view.vm.steps >= 200000) {
           stop();
@@ -3915,21 +3925,24 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         }
         view.skipPoint = null;
         E.step(view.vm);
-        if (view.vm.sleep > Date.now()) break;
+        if (view.vm.sleep && view.vm.sleep > Date.now()) break;
+        // Check in groups to keep clock reads out of the instruction-by-instruction path.
+        if ((i + 1) % 32 === 0 && performance.now() >= deadline) break;
       }
       playProgramAudio();
       if (view.vm.halted) finish();
     } catch (error) { runError(error, true); }
     if (view.running) {
-      if (speed !== 'max') {
+      if (!maxSpeed) {
         showExecution();
         focusLine(view.program.machine[view.vm.pc]?.source.line);
-      } else if (view.vm.steps % 1800 === 0) {
+      } else if (performance.now() >= view.nextRunRefresh) {
+        view.nextRunRefresh = performance.now() + runRefreshMs;
         renderRegs();
         renderConsole();
         renderExecutionPane();
       }
-      view.timed = setTimeout(batch, Math.min(2147483647, Math.max(view.vm.sleep - Date.now(), speed === 'max' ? 10 : 1000 / Number(speed))));
+      scheduleBatch(speed);
     } else {
       showExecution();
       if (!view.waiting) focusLine(view.program.machine[view.vm.pc]?.source.line);
@@ -3948,6 +3961,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     panel('console');
     view.running = true;
     view.phase = 'Running';
+    view.nextRunRefresh = performance.now() + runRefreshMs;
     renderPhase();
     batch();
   }
@@ -5710,7 +5724,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     model.prefs.speed = $('run-speed').value;
     if (view.running) {
       clearTimeout(view.timed);
-      view.timed = setTimeout(batch, model.prefs.speed === 'max' ? 10 : 1000 / Number(model.prefs.speed));
+      scheduleBatch(model.prefs.speed);
     }
     save();
   };
