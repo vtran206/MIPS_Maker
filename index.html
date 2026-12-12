@@ -4397,14 +4397,16 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       }
       const item = {...imported, id: newId()};
       model.languages.push(item);
-      setLanguage(item.id);
+      model.prefs.referenceLanguage = item.id;
       view.reference = 'custom';
-      renderReference();
+      $('reference-filter').value = '';
+      setLanguage(item.id);
       if (dialog.open) dialog.close();
       toast('Imported and applied ' + item.name + '.');
     } catch (error) {
-      if ($('language-form')) errorBox($('language-form'), error.message);
-      else toast(error.message);
+      const message = 'Import failed. ' + error.message;
+      if ($('language-form')) errorBox($('language-form'), message);
+      else toast(message);
     }
   }
   function manageLanguages() {
