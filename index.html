@@ -2168,7 +2168,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     constructor(message, code, address) { super(message); this.code = code; this.address = address; }
   }
   function storeByte(state, effects, address, value) {
-    if (!effects.memory.has(address)) effects.memory.set(address, state.mem.get(address));
+    const undo = effects.memory ??= new Map();
+    if (!undo.has(address)) undo.set(address, state.mem.get(address));
     state.mem.set(address, value & 255);
   }
   function readMemory(state, address, size) {
@@ -2387,7 +2388,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     function readInput(prompt = '') {
       if (!input.length) throw new InputNeeded(service, prompt);
       const value = input.shift();
-      effects.input.push(value);
+      (effects.input ??= []).push(value);
       return value;
     }
     function print(value) {
@@ -2406,7 +2407,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       throw new CpuFault('The program string is missing a terminator within 65,536 bytes.', 8);
     }
     function update(key,value) {
-      if (!effects.io.has(key)) effects.io.set(key,state.io.get(key));
+      const undo = effects.io ??= new Map();
+      if (!undo.has(key)) undo.set(key,state.io.get(key));
       if (value === undefined) state.io.delete(key);
       else state.io.set(key,value);
     }
@@ -2722,29 +2724,33 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     state.pcAddress = nextAddress;
     state.pc = next;
   }
-  function step(state, input = []) {
+  function step(state, input) {
     const machine = state.program.machine;
     const group = machine[state.pc]?.source;
     if (state.halted || !group) { state.halted = true; return; }
-    const effects = {writes: new Map(), reads: new Set(), memory: new Map(), io:new Map(), input: []};
+    const effects = {writes:new Map(), reads:new Set(), memory:null, io:null, input:null};
     const before = {
       pc: state.pc, steps: state.steps, halted: state.halted, exit: state.exit,
       previous: state.previous, last: state.last, reads: state.reads, outputLength: state.output.length, clearedAt: state.clearedAt, pcAddress: state.pcAddress, sleep: state.sleep, pendingEvents: state.events.length
     };
     function record() {
-      const newlyTouched = [...effects.writes.keys()].filter(key => !state.touched.has(key));
+      let newlyTouched = null;
+      for (const key of effects.writes.keys()) {
+        if (state.touched.has(key)) continue;
+        state.touched.add(key);
+        (newlyTouched ??= []).push(key);
+      }
       state.history.push({before, effects, newlyTouched});
       if (state.history.length > 2000) state.history.splice(0, 250);
       state.reads = effects.reads;
       state.last = effects.writes;
-      for (const key of newlyTouched) state.touched.add(key);
       state.previous = group;
     }
     try {
       do {
         const instruction = machine[state.pc];
         try {
-          cycle(state, instruction, effects, input.length ? input : state.replay);
+          cycle(state, instruction, effects, input?.length ? input : state.replay);
         } catch (error) {
           if (!(error instanceof CpuFault)) throw error;
           const status = state.cop0[12];
@@ -2777,17 +2783,17 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     for (const [key, value] of effects.writes) {
       writeRegister(state, key, value);
     }
-    for (const [address, value] of effects.memory) {
+    for (const [address, value] of effects.memory ?? []) {
       if (value === undefined) state.mem.delete(address);
       else state.mem.set(address, value);
     }
-    for (const [key,value] of effects.io) {
+    for (const [key,value] of effects.io ?? []) {
       if (value === undefined) state.io.delete(key);
       else state.io.set(key,value);
     }
     state.events.length = Math.min(pendingEvents,state.events.length);
-    for (const key of newlyTouched) state.touched.delete(key);
-    state.replay.unshift(...effects.input);
+    if (newlyTouched) for (const key of newlyTouched) state.touched.delete(key);
+    if (effects.input) state.replay.unshift(...effects.input);
     state.output = state.output.slice(0, outputLength);
     Object.assign(state, previous);
     return true;
@@ -3059,7 +3065,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     } else togglePanel(id);
     return true;
   }
-  const defaultPrefs = () => ({guides:true, hints:true, speed:'max', referenceLanguage:null, shortcuts:{...defaultShortcuts}});
+  const validStepLimit = value => Number.isSafeInteger(value) && value > 0;
+  const defaultPrefs = () => ({guides:true, hints:true, speed:'max', stepLimit:200000, referenceLanguage:null, shortcuts:{...defaultShortcuts}});
   const initial = () => ({
     languages: [{...BASE, id: 'forge', name: 'Forge Assembly', rules: demoRules}],
     language: 'forge',
@@ -3116,6 +3123,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (typeof value.prefs?.guides === 'boolean') prefs.guides = value.prefs.guides;
       prefs.hints = value.prefs?.hints !== false;
       if (['1','5','15','30','60'].includes(value.prefs?.speed)) prefs.speed = value.prefs.speed;
+      if (validStepLimit(value.prefs?.stepLimit)) prefs.stepLimit = value.prefs.stepLimit;
       if (validIds.has(value.prefs?.referenceLanguage)) prefs.referenceLanguage = value.prefs.referenceLanguage;
       prefs.shortcuts = readShortcuts(value.prefs?.shortcuts);
       model = {
@@ -3600,7 +3608,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function stop() {
     view.running = false;
-    clearTimeout(view.timed);
+    cancelBatch();
   }
   function freshState() {
     stop();
@@ -3890,14 +3898,26 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   const runSliceMs = 8;
   const runRefreshMs = 80;
   const maxStepsPerSlice = 8192;
+  const runChannel = new MessageChannel();
+  let batchToken = 0;
+  runChannel.port1.onmessage = event => {
+    if (event.data === batchToken) batch();
+  };
+  function cancelBatch() {
+    clearTimeout(view.timed);
+    batchToken++;
+  }
   function scheduleBatch(speed) {
     const interval = speed === 'max' ? 0 : 1000 / Number(speed);
     const sleep = view.vm.sleep ? view.vm.sleep - Date.now() : 0;
-    view.timed = setTimeout(batch, Math.min(2147483647, Math.max(sleep, interval)));
+    const delay = Math.min(2147483647, Math.max(sleep, interval));
+    // Queue a browser task without the delay applied to repeatedly nested timers.
+    if (delay > 0) view.timed = setTimeout(batch, delay);
+    else runChannel.port2.postMessage(++batchToken);
   }
   function batch() {
     if (!view.running) return;
-    const speed = model.prefs.speed;
+    const {speed, stepLimit} = model.prefs;
     const maxSpeed = speed === 'max';
     const delay = view.vm.sleep - Date.now();
     if (delay > 0) {
@@ -3909,10 +3929,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       const limit = maxSpeed ? maxStepsPerSlice : 1;
       const deadline = performance.now() + runSliceMs;
       for (let i = 0; i < limit && !view.vm.halted; i++) {
-        if (view.vm.steps >= 200000) {
+        if (view.vm.steps >= stepLimit) {
           stop();
           view.phase = 'Paused';
-          log('pause', 'Paused at the 200,000-step limit. Use Step to inspect the loop or Reset to retry.');
+          log('pause', 'Paused at the ' + stepLimit.toLocaleString('en-US') + '-step limit. Increase the limit in Settings to continue, or use Step to inspect the loop.');
           break;
         }
         const group = view.program.machine[view.vm.pc].source;
@@ -5033,6 +5053,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     showDialog('Settings', 'settings',
       '<div class="preference-fields"><label class="check-field"><input id="pref-guides" type="checkbox"' + (model.prefs.guides ? ' checked' : '') + '> Show indentation guides</label>' +
       '<label class="check-field"><input id="pref-hints" type="checkbox"' + (model.prefs.hints ? ' checked' : '') + '> Show instruction help while typing</label>' +
+      '<label class="field">Execution step limit<input id="pref-step-limit" type="number" min="1" step="1" inputmode="numeric" aria-label="Execution step limit" aria-describedby="step-limit-error" value="' + model.prefs.stepLimit + '"></label>' +
+      '<p id="step-limit-error" class="form-error" role="alert" hidden>Enter a positive whole number.</p>' +
       '<label class="field">Theme<select id="pref-theme" class="field-input">' + options([['dark','Dark'],['light','Light']], model.theme) + '</select></label></div>' +
       '<div class="dialog-actions">' + action('Keyboard shortcuts', 'secondary', 'type="button" id="edit-shortcuts"') + spacer + action('Done', 'primary', 'type="button" data-cancel') + '</div>');
     $('edit-shortcuts').onclick = shortcutSettings;
@@ -5044,6 +5066,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         save();
       };
     }
+    $('pref-step-limit').onchange = event => {
+      const limit = event.target.valueAsNumber;
+      const valid = validStepLimit(limit);
+      $('step-limit-error').hidden = valid;
+      event.target.setAttribute('aria-invalid', !valid);
+      if (!valid) return;
+      model.prefs.stepLimit = limit;
+      save();
+    };
     $('pref-theme').onchange = event => {
       model.theme = event.target.value;
       theme();
@@ -5723,7 +5754,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   $('run-speed').onchange = () => {
     model.prefs.speed = $('run-speed').value;
     if (view.running) {
-      clearTimeout(view.timed);
+      cancelBatch();
       scheduleBatch(model.prefs.speed);
     }
     save();
