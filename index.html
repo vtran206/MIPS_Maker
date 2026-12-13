@@ -301,12 +301,15 @@ code, kbd { font-family: var(--mono); }
 .pane-actions { display: flex; }
 .pane-actions .icon-btn { width: 25px; }
 .file-tree { padding: 0 8px 13px; flex: 0 1 auto; min-height: 85px; max-height: 51%; overflow: auto; }
-.tree-row { display: flex; align-items: center; justify-content: flex-start; text-align: left; width: 100%; min-height: 30px; border-radius: 5px; padding: 0 7px 0 calc(6px + 13px * var(--depth, 0)); color: var(--muted); white-space: nowrap; font-size: 12px; }
+.tree-row { display: flex; align-items: center; justify-content: flex-start; text-align: left; width: 100%; min-height: 30px; border-radius: 5px; padding: 0 7px 0 min(45%, calc(6px + 13px * var(--depth, 0))); color: var(--muted); white-space: nowrap; font-size: 12px; }
 .tree-row:hover, .language-row:hover { background: var(--hover); }
 .tree-row.selected { color: var(--text); background: var(--selected); box-shadow: inset 2px 0 var(--mint); }
 .tree-row .tree-label, .language-row .tree-label { overflow: hidden; text-overflow: ellipsis; }
 .tree-row.root { font-size: 11px; font-weight: 700; color: var(--text); letter-spacing: .05em; text-transform: uppercase; }
 .tree-row svg { width: 14px; height: 14px; }
+.tree-create-row input { flex: 1; min-width: 0; height: 24px; padding: 0 5px; border: 1px solid var(--edge); border-radius: 3px; color: var(--text); background: var(--editor); }
+.tree-create-row input:focus { outline-offset: 0; }
+#tree-name-error { padding: 2px 6px 4px; color: var(--error); font-size: 11px; overflow-wrap: anywhere; }
 .tree-row [data-icon^="chevron"] svg { width: 11px; height: 11px; color: var(--subtle); }
 .file-icon { color: var(--mint); }
 .folder-icon { color: var(--subtle); }
@@ -659,7 +662,7 @@ input[type="checkbox"] { accent-color: var(--mint-fill); width: 14px; height: 14
   .topbar { grid-template-columns:auto 1fr; }
 }
 
-@media (min-width: 801px) { .tree-row[data-file] { touch-action: none; } }
+@media (min-width: 801px) { .tree-row[data-file], .tree-row[data-folder]:not(.root) { touch-action: none; } }
 
 .mode-switch { align-self: center; flex: none; }
 .mode-switch button { height: 28px; min-width: 63px; font-size: 12px; }
@@ -3244,6 +3247,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   const languageLabel = item => enabledLanguages(item).map(lang => lang.name).join(', ') || BASE.name;
   let code = get('code');
   const baseName = name => name.split('/').at(-1);
+  const parentPath = path => path.slice(0,Math.max(0,path.lastIndexOf('/')));
+  const joinPath = (parent, name) => parent ? parent + '/' + name : name;
+  const inFolder = (path, folder) => typeof path === 'string' && (path === folder || path.startsWith(folder + '/'));
+  const tree = $('file-tree');
+  let explorerFolder = null;
+  let explorerDraft = null;
   const newId = () => 'language-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2));
   function saveNow() {
     clearTimeout(view.saveTimer);
@@ -3280,6 +3289,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     $('theme').setAttribute('aria-label', model.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
   }
   function renderExplorer() {
+    const previousInput = $('tree-new-name');
+    const editing = previousInput && document.activeElement === previousInput;
     const root = {children: new Map(), files: []};
     function ensureFolders(parts) {
       let parent = root;
@@ -3292,19 +3303,34 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     for (const dir of model.directories) ensureFolders(dir.split('/'));
     for (const item of model.files) ensureFolders(item.name.split('/').slice(0, -1)).files.push(item.name);
     function children(folder, prefix, depth) {
-      const files = folder.files.map(name => '<button type="button" aria-haspopup="menu" data-file="' + esc(name) + '" class="tree-row ' + (name === editorGroup().file ? 'selected' : '') + '" style="--depth:' + (depth + 1) + '" title="' + esc(name) + '">' + '<span class="file-icon">' + icon('file') + '</span><span class="tree-label">' + esc(baseName(name)) + '</span></button>').join('');
+      const files = folder.files.map(name => '<button type="button" aria-haspopup="menu" data-file="' + esc(name) + '" class="tree-row" style="--depth:' + (depth + 1) + '" title="' + esc(name) + '">' + '<span class="file-icon">' + icon('file') + '</span><span class="tree-label">' + esc(baseName(name)) + '</span></button>').join('');
       const folders = [...folder.children.entries()].map(([name, value]) => {
         const path = prefix + name;
         const open = model.folders.includes(path);
-        return '<button type="button" class="tree-row" data-folder="' + esc(path) + '" aria-expanded="' + open + '" style="--depth:' + depth + '">' + symbol(open ? 'chevron-down' : 'chevron-right') + '<span class="folder-icon">' + icon(open ? 'folder-open' : 'folder') + '</span><span class="tree-label">' + esc(name) + '</span></button>' + (open ? children(value, path + '/', depth + 1) : '');
+        return '<button type="button" class="tree-row" data-folder="' + esc(path) + '" aria-haspopup="menu" aria-expanded="' + open + '" style="--depth:' + depth + '">' + symbol(open ? 'chevron-down' : 'chevron-right') + '<span class="folder-icon">' + icon(open ? 'folder-open' : 'folder') + '</span><span class="tree-label">' + esc(name) + '</span></button>' + (open ? children(value, path + '/', depth + 1) : '');
       }).join('');
-      return files + folders;
+      return (explorerDraft?.parent === prefix.slice(0,-1) ? explorerNameField(depth) : '') + files + folders;
     }
-    $('file-tree').innerHTML = '<button class="tree-row root" data-folder="" type="button" aria-expanded="' + model.rootOpen + '">' + symbol(model.rootOpen ? 'chevron-down' : 'chevron-right') + '<span class="folder-icon">' + icon(model.rootOpen ? 'folder-open' : 'folder') + '</span><span class="tree-label">playground</span></button>' + (model.rootOpen ? children(root, '', 1) : '');
+    tree.innerHTML = '<button class="tree-row root" data-folder="" type="button" aria-haspopup="menu" aria-expanded="' + model.rootOpen + '">' + symbol(model.rootOpen ? 'chevron-down' : 'chevron-right') + '<span class="folder-icon">' + icon(model.rootOpen ? 'folder-open' : 'folder') + '</span><span class="tree-label">playground</span></button>' + (model.rootOpen ? children(root, '', 1) : '');
+    renderExplorerSelection();
+    const input = $('tree-new-name');
+    if (editing && input) {
+      input.focus({preventScroll:true});
+      input.setSelectionRange(previousInput.selectionStart,previousInput.selectionEnd);
+    }
+  }
+  function renderExplorerSelection() {
+    const activeFile = editorGroup().file;
+    for (const row of tree.querySelectorAll('[data-file], [data-folder]')) {
+      const selected = explorerFolder === null ? row.dataset.file === activeFile : row.dataset.folder === explorerFolder;
+      row.classList.toggle('selected',selected);
+      if (selected) row.setAttribute('aria-current','true');
+      else row.removeAttribute('aria-current');
+    }
   }
   function renderFiles(rebuildTree = true) {
     if (rebuildTree) renderExplorer();
-    else for (const button of $('file-tree').querySelectorAll('[data-file]')) button.classList.toggle('selected', button.dataset.file === editorGroup().file);
+    else renderExplorerSelection();
     for (let i = 0; i < model.groups.length; i++) {
       const group = editorGroup(i);
       const current = file(i);
@@ -3715,6 +3741,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function setFile(name, index = model.activeGroup, behavior = 'keep') {
     if (!byPath(name)) return;
+    explorerFolder = null;
     activateGroup(index, false);
     hideCompletion();
     const group = editorGroup(index);
@@ -4127,18 +4154,16 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     menu.querySelector('[role="menuitem"]').focus({preventScroll:true});
   }
   const contextMenuKey = event => event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
-  function openFileMenu(item, trigger, index = model.activeGroup, point) {
-    if (!item) return;
-    const entries = fileActions(item,index);
-    fileMenu.setAttribute('aria-label', 'File actions for ' + baseName(item.name));
-    fileMenu.innerHTML = entries.map(([name,glyph,,keys,shortcut], i) => (i === entries.length - 1 ? '<hr role="separator">' : '') +
+  function openExplorerMenu(label, entries, trigger, point, exists) {
+    fileMenu.setAttribute('aria-label',label);
+    fileMenu.innerHTML = entries.map(([name,glyph,,keys,shortcut], i) => (name === 'Delete' ? '<hr role="separator">' : '') +
       '<button type="button" role="menuitem" tabindex="-1" data-menu-index="' + i + '"' +
       (name === 'Delete' ? ' class="menu-remove"' : '') + (keys ? ' aria-keyshortcuts="' + keys + '"' : '') +
       '>' + icon(glyph) + '<span>' + name + '</span>' + (shortcut ? '<kbd aria-hidden="true">' + shortcut + '</kbd>' : '') + '</button>').join('');
     const items = [...fileMenu.querySelectorAll('[role="menuitem"]')];
     const invoke = action => {
       fileMenu.hidePopover();
-      if (byPath(item.name) === item) action();
+      if (exists()) action();
     };
     fileMenu.onclick = event => {
       const entry = event.target.closest('[data-menu-index]');
@@ -4160,32 +4185,76 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     };
     showContextMenu(fileMenu,trigger,point);
   }
-  function fileNameFrom(form, existing = null) {
-    const name = cleanPath(form.elements.path.value);
+  function openFileMenu(item, trigger, index = model.activeGroup, point) {
+    if (item) openExplorerMenu('File actions for ' + baseName(item.name),fileActions(item,index),trigger,point,() => byPath(item.name) === item);
+  }
+  function folderExists(path) {
+    return path === '' || model.directories.some(dir => inFolder(dir,path)) || model.files.some(item => item.name.startsWith(path + '/'));
+  }
+  function rememberFolder(path) {
+    if (path && !model.directories.includes(path)) model.directories.push(path);
+  }
+  function folderActions(path) {
+    const actions = [
+      ['New file','file-plus',() => startExplorerCreation(false,path)],
+      ['New folder','folder-plus',() => startExplorerCreation(true,path)]
+    ];
+    if (path) actions.push(['Delete','trash',() => deleteFolderDialog(path),'Delete','Del']);
+    return actions;
+  }
+  function openFolderMenu(path, trigger, point) {
+    explorerFolder = path;
+    renderExplorerSelection();
+    openExplorerMenu('Folder actions for ' + (baseName(path) || 'playground'),folderActions(path),trigger,point,() => folderExists(path));
+  }
+  function checkAvailablePath(name, existing = null) {
     const conflictingFile = model.files.some(item => item !== existing &&
       (item.name === name || item.name.startsWith(name + '/') || name.startsWith(item.name + '/')));
     if (conflictingFile || model.directories.some(dir => dir === name || dir.startsWith(name + '/'))) {
       throw Error('That path conflicts with an existing file or folder.');
     }
-    return name;
   }
-  function fileDialog() {
-    showDialog('New file', 'file', '<form id="file-form" novalidate><div class="form-grid"><label class="field full">File path<input name="path" autocomplete="off" maxlength="120" placeholder="examples/new.asm" required><small>Use slashes to create folders in the explorer.</small></label>' + languageFields(null) + '</div>' + formError + '<div class="dialog-actions">' + spacer + cancel() + action('Create file', 'primary', 'type="submit"') + '</div></form>');
-    const form = $('file-form');
-    wireLanguageFields(form);
-    form.onsubmit = event => {
-      event.preventDefault();
-      try {
-        const name = fileNameFrom(form);
-        openAncestors(name);
-        model.files.push({name, code: '', points: [], languages: readLanguageFields(form)});
-        setMode('edit');
-        setFile(name);
-        renderExplorer();
-        dialog.close();
-        code.focus();
-      } catch (error) { errorBox(form, error.message); }
-    };
+  function explorerNameField(depth) {
+    const {folder,name,error} = explorerDraft;
+    const label = folder ? 'Folder name' : 'File name';
+    return '<form id="tree-create" novalidate><label class="tree-row tree-create-row" style="--depth:' + (depth + 1) + '">' +
+      icon(folder ? 'folder' : 'file') + '<input id="tree-new-name" type="text" aria-label="' + label + '" title="Enter to create. Escape to cancel." autocomplete="off" spellcheck="false" maxlength="120" value="' + esc(name) + '"' +
+      (error ? ' aria-invalid="true" aria-describedby="tree-name-error"' : '') + '></label><p id="tree-name-error" role="alert"' + (error ? '' : ' hidden') + '>' + esc(error) + '</p></form>';
+  }
+  function focusExplorerFolder(path) {
+    [...tree.querySelectorAll('[data-folder]')].find(row => row.dataset.folder === path)?.focus({preventScroll:true});
+  }
+  function startExplorerCreation(folder, parent = explorerFolder ?? parentPath(file()?.name ?? '')) {
+    if (!folderExists(parent)) parent = '';
+    explorerFolder = parent;
+    explorerDraft = {folder,parent,name:'',error:''};
+    openAncestors(parent ? parent + '/' : '');
+    renderExplorer();
+    $('tree-new-name').focus();
+  }
+  function createExplorerEntry() {
+    const {folder,parent} = explorerDraft;
+    const name = $('tree-new-name').value.trim();
+    if (!name || /[/\\]/.test(name) || name === '.' || name === '..' || /[<>:"|?*\x00-\x1f]/.test(name)) throw Error('Enter a valid name for this ' + (folder ? 'folder' : 'file') + '.');
+    const path = cleanPath(joinPath(parent,name),folder);
+    checkAvailablePath(path);
+    explorerDraft = null;
+    if (folder) {
+      rememberFolder(path);
+      explorerFolder = path;
+      openAncestors(path + '/');
+      renderExplorer();
+      focusExplorerFolder(path);
+      save();
+      return;
+    }
+    model.files.push({name:path,code:'',points:[]});
+    openAncestors(path);
+    setMode('edit');
+    setFile(path);
+    renderExplorer();
+    if (narrow.matches && mobilePanel === 'explorer') { mobilePanel = null; renderLayout(); }
+    code.focus();
   }
   function renameFileDialog(item) {
     const original = item.name;
@@ -4198,43 +4267,77 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     form.onsubmit = event => {
       event.preventDefault();
       try {
-        const name = fileNameFrom(form,item);
-        if (name !== original) {
-          item.name = name;
-          for (const group of model.groups) {
-            if (group.file === original) group.file = name;
-            if (group.preview === original) group.preview = name;
-            group.tabs = group.tabs.map(tab => tab === original ? name : tab);
-          }
-          if (view.source === original) view.source = name;
-          openAncestors(name);
-          renderFiles();
-          renderExecutionPane();
-          save();
-        }
+        const name = cleanPath(field.value);
+        if (name !== original) moveExplorerEntry(original,name,false);
         dialog.close();
       } catch (error) { errorBox(form, error.message); }
     };
   }
+  function moveExplorerEntry(path, target, folder) {
+    if (path === target) return;
+    if (folder && inFolder(target,path)) throw Error('Choose a destination outside this folder.');
+    checkAvailablePath(target,folder ? null : byPath(path));
+    const matches = name => folder ? inFolder(name,path) : name === path;
+    const remap = name => matches(name) ? target + name.slice(path.length) : name;
+    if ([...model.directories,...model.files.map(item => item.name)].some(name => matches(name) && remap(name).length > 120)) throw Error('A path would exceed 120 characters.');
+    rememberFolder(parentPath(path));
+    if (folder) {
+      model.directories = model.directories.map(remap);
+      model.folders = model.folders.map(remap);
+      rememberFolder(target);
+      if (explorerDraft) explorerDraft.parent = remap(explorerDraft.parent);
+      explorerFolder = target;
+    } else if (explorerFolder !== null || editorGroup().file !== path) explorerFolder = parentPath(target);
+    for (const item of model.files) item.name = remap(item.name);
+    for (const group of model.groups) {
+      group.file = remap(group.file);
+      group.preview = remap(group.preview);
+      group.tabs = group.tabs.map(remap);
+    }
+    view.source = remap(view.source);
+    openAncestors(target);
+    renderFiles();
+    renderPhase();
+    renderExecutionPane();
+    save();
+  }
   function deleteFileDialog(item) {
     const path = item.name;
-    confirmDialog('Delete ' + baseName(path) + '?', 'This removes the file and its breakpoints from your workspace.', 'Delete file', () => {
-      if (view.source === path) invalidate();
-      model.files = model.files.filter(file => file !== item);
-      for (const [index, group] of model.groups.entries()) {
-        group.tabs = group.tabs.filter(name => name !== path);
-        if (group.preview === path) group.preview = null;
-        if (group.file === path) {
-          group.file = group.tabs.at(-1) ?? null;
-          loadEditor(index);
-        }
+    confirmDialog('Delete ' + baseName(path) + '?', 'This removes the file and its breakpoints from your workspace.', 'Delete file', () => removeExplorerEntry(path,false));
+  }
+  function deleteFolderDialog(path) {
+    if (!path || !folderExists(path)) return;
+    const count = model.files.filter(item => inFolder(item.name,path)).length;
+    const contents = count ? ' This includes ' + count + (count === 1 ? ' file.' : ' files.') : '';
+    confirmDialog('Delete ' + baseName(path) + '?', 'This removes the folder and everything inside it from your workspace.' + contents, 'Delete folder', () => removeExplorerEntry(path,true));
+  }
+  function removeExplorerEntry(path, folder) {
+    const matches = name => folder ? inFolder(name,path) : name === path;
+    const parent = parentPath(path);
+    rememberFolder(parent);
+    model.files = model.files.filter(item => !matches(item.name));
+    if (folder) {
+      model.directories = model.directories.filter(dir => !matches(dir));
+      model.folders = model.folders.filter(dir => !matches(dir));
+      if (matches(explorerDraft?.parent)) explorerDraft = null;
+      explorerFolder = parent;
+    }
+    for (const [index, group] of model.groups.entries()) {
+      group.tabs = group.tabs.filter(name => !matches(name));
+      if (matches(group.preview)) group.preview = null;
+      if (matches(group.file)) {
+        group.file = group.tabs.at(-1) ?? null;
+        loadEditor(index);
       }
-      if (collapseEmptySplit()) renderLayout();
-      renderFiles();
-      renderEditors();
-      renderPhase();
-      save();
-    });
+    }
+    hideCompletion();
+    if (matches(view.source)) invalidate();
+    if (collapseEmptySplit()) renderLayout();
+    renderFiles();
+    renderEditors();
+    renderPhase();
+    save();
+    if (folder) queueMicrotask(() => focusExplorerFolder(parent));
   }
   function languageFields(ids) {
     const choices = model.languages.map(lang => '<label class="check-field"><input type="checkbox" name="fileLanguage" value="' + esc(lang.id) + '"' + (ids?.includes(lang.id) ? ' checked' : '') + '> ' + esc(lang.name) + '</label>').join('');
@@ -4264,22 +4367,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       renderEditors();
       save();
       dialog.close();
-    };
-  }
-  function newFolderDialog() {
-    showDialog('New folder', 'folder-plus', '<form id="folder-form" novalidate><label class="field">Folder path<input name="path" maxlength="120" required placeholder="examples/exercises"><small>Use slashes for nested folders.</small></label>' + formError + '<div class="dialog-actions">' + spacer + cancel() + action('Create folder', 'primary', 'type="submit"') + '</div></form>');
-    const form = $('folder-form');
-    form.onsubmit = event => {
-      event.preventDefault();
-      try {
-        const path = cleanPath(form.elements.path.value, true);
-        if (model.directories.some(dir => dir === path || dir.startsWith(path + '/')) || model.files.some(file => file.name === path || path.startsWith(file.name + '/') || file.name.startsWith(path + '/'))) throw Error('That folder path is already in use.');
-        model.directories.push(path);
-        openAncestors(path + '/');
-        renderFiles();
-        save();
-        dialog.close();
-      } catch (error) { errorBox(form, error.message); }
     };
   }
   function cleanPath(input, folder = false) {
@@ -5088,12 +5175,23 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       setTimeout(() => { delete grip.dataset.dragged; }, 0);
     });
   }
-  function startTabDrag(event, origin) {
-    const tab = event.target.closest('[data-file]');
-    if (!tab || view.mode !== 'edit') return;
-    const path = tab.dataset.file;
-    pointerDrag(event, tab, next => {
+  function startWorkspaceItemDrag(event, origin) {
+    const row = event.target.closest('[data-file], [data-folder]');
+    const folder = row?.dataset.folder !== undefined;
+    const path = folder ? row.dataset.folder : row?.dataset.file;
+    if (!path || (origin !== null && view.mode !== 'edit')) return;
+    pointerDrag(event, row, next => {
       const {clientX:x, clientY:y} = next;
+      if (origin === null) {
+        const targetFolder = document.elementFromPoint(x,y)?.closest('[data-folder]');
+        if (targetFolder && tree.contains(targetFolder)) {
+          const parent = targetFolder.dataset.folder;
+          const target = joinPath(parent,baseName(path));
+          if (target === path || (folder && inFolder(parent,path))) return null;
+          return {moveTo:target, rect:targetFolder.getBoundingClientRect()};
+        }
+      }
+      if (folder || view.mode !== 'edit') return null;
       const bounds = stage.getBoundingClientRect();
       if (!inside(bounds,x,y)) return null;
       if (model.split === 'off' && !file(0)) return {target:0, rect:bounds};
@@ -5108,7 +5206,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (distance > 0.36 || (v < 0.055 && (side === 'left' || side === 'right'))) return null;
       return {side, rect:fractionRect(bounds, side, 0.5)};
     }, drop => {
-      if (drop.side) splitFile(path, drop.side);
+      if (drop.moveTo) {
+        try { moveExplorerEntry(path,drop.moveTo,folder); }
+        catch (error) { toast(error.message); }
+      } else if (drop.side) splitFile(path, drop.side);
       else setFile(path, drop.target);
     }, () => {
       tabDragClick = true;
@@ -5635,32 +5736,63 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     $('memory-next').onclick = () => setMemoryAddress(executeView.memoryBase + memoryPageSize);
   }
 
-  $('file-tree').addEventListener('contextmenu', event => {
-    const trigger = event.target.closest('[data-file]');
+  tree.addEventListener('contextmenu', event => {
+    const trigger = event.target.closest('[data-file], [data-folder]');
     if (!trigger) return;
     event.preventDefault();
     const point = event.clientX || event.clientY ? {x:event.clientX,y:event.clientY} : undefined;
-    openFileMenu(byPath(trigger.dataset.file),trigger,model.activeGroup,point);
+    if (trigger.dataset.folder !== undefined) openFolderMenu(trigger.dataset.folder,trigger,point);
+    else openFileMenu(byPath(trigger.dataset.file),trigger,model.activeGroup,point);
   });
-  $('file-tree').addEventListener('keydown', event => {
-    const trigger = event.target.closest('[data-file]');
-    const item = trigger && byPath(trigger.dataset.file);
-    if (!item) return;
+  tree.addEventListener('keydown', event => {
+    if (event.target.id === 'tree-new-name' && event.key === 'Escape') {
+      event.preventDefault();
+      const parent = explorerDraft.parent;
+      explorerDraft = null;
+      renderExplorer();
+      focusExplorerFolder(parent);
+      return;
+    }
+    const trigger = event.target.closest('[data-file], [data-folder]');
+    if (!trigger) return;
+    const folder = trigger.dataset.folder;
+    const item = byPath(trigger.dataset.file);
     const showMenu = contextMenuKey(event);
-    const shortcut = showMenu ? null : fileShortcut(event,fileActions(item,model.activeGroup));
+    const shortcut = showMenu ? null : fileShortcut(event,folder !== undefined ? folderActions(folder) : item ? fileActions(item,model.activeGroup) : []);
     if (!showMenu && !shortcut) return;
     event.preventDefault();
     event.stopPropagation();
-    if (showMenu) openFileMenu(item,trigger);
-    else shortcut();
+    if (!showMenu) shortcut();
+    else if (folder !== undefined) openFolderMenu(folder,trigger);
+    else openFileMenu(item,trigger);
   });
-  $('file-tree').onpointerdown = event => { if (!narrow.matches || event.pointerType !== 'touch') startTabDrag(event, null); };
-  $('file-tree').addEventListener('click', event => {
+  tree.addEventListener('input', event => {
+    if (event.target.id !== 'tree-new-name' || !explorerDraft) return;
+    explorerDraft.name = event.target.value;
+    event.target.removeAttribute('aria-invalid');
+    event.target.removeAttribute('aria-describedby');
+    explorerDraft.error = '';
+    $('tree-name-error').hidden = true;
+  });
+  tree.addEventListener('submit', event => {
+    if (event.target.id !== 'tree-create' || !explorerDraft) return;
+    event.preventDefault();
+    try { createExplorerEntry(); }
+    catch (error) {
+      explorerDraft.error = error.message;
+      renderExplorer();
+    }
+  });
+  tree.onpointerdown = event => { if (!narrow.matches || event.pointerType !== 'touch') startWorkspaceItemDrag(event,null); };
+  tree.addEventListener('click', event => {
+    if (tabDragClick) return;
     const selected = event.target.closest('[data-file]');
     if (selected) {
-      if (tabDragClick) return;
+      const hadDraft = Boolean(explorerDraft);
+      explorerDraft = null;
       setMode('edit');
       setFile(selected.dataset.file, model.activeGroup, 'preview');
+      if (hadDraft) renderExplorer();
       if (narrow.matches && event.pointerType === 'touch') {
         mobilePanel = null;
         renderLayout();
@@ -5670,15 +5802,16 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     const folder = event.target.closest('[data-folder]');
     if (!folder) return;
     const name = folder.dataset.folder;
+    explorerFolder = name;
+    explorerDraft = null;
     if (!name) model.rootOpen = !model.rootOpen;
     else if (model.folders.includes(name)) model.folders = model.folders.filter(path => path !== name);
     else model.folders.push(name);
     renderExplorer();
     save();
-    const restoredFocus = [...$('file-tree').querySelectorAll('[data-folder]')].find(button => button.dataset.folder === name);
-    restoredFocus?.focus({preventScroll: true});
+    focusExplorerFolder(name);
   });
-  $('file-tree').addEventListener('dblclick', event => {
+  tree.addEventListener('dblclick', event => {
     const selected = event.target.closest('[data-file]');
     if (selected) setFile(selected.dataset.file);
   });
@@ -5730,8 +5863,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     save();
   }
   $('close-dialog').onclick = () => dialog.close();
-  $('new-file').onclick = () => fileDialog();
-  $('new-folder').onclick = newFolderDialog;
+  $('new-file').onclick = () => startExplorerCreation(false);
+  $('new-folder').onclick = () => startExplorerCreation(true);
   $('import-file').onclick = () => $('source-upload').click();
   $('source-upload').onchange = importFiles;
   $('language-upload').onchange = importLanguage;
@@ -5744,7 +5877,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     });
     get('file-actions', index).onclick = event => openFileMenu(file(index),event.currentTarget,index);
     get('file-languages', index).onclick = () => { activateGroup(index); fileLanguageDialog(file(index)); };
-    get('file-tabs', index).onpointerdown = event => startTabDrag(event, index);
+    get('file-tabs', index).onpointerdown = event => startWorkspaceItemDrag(event,index);
     get('download-file', index).onclick = () => download(baseName(file(index).name), file(index).code);
 
     const source = get('code', index);
